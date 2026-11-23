@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f7">
+  <title>电力操作评测 · RouteManager</title>
+  <link rel="icon" type="image/png" href="/ui/mark.png">
+  <link rel="stylesheet" href="/ui/console.css">
+  <script src="/ui/workbench.js" defer></script>
+</head>
+<body id="top" class="workbench-page">
+  <a class="skip" href="#workspace">跳到评测配置</a>
+  <header class="topbar">
+    <div class="shell masthead">
+      <a class="brand" href="#top" aria-label="RouteManager 工作台首页">RouteManager</a>
+      <nav class="topnav" aria-label="工作台导航">
+        <a href="#workspace" aria-current="location">评测配置</a>
+        <a href="/d3">D3 旋钮</a>
+        <a href="#batches">批次记录</a>
+        <a href="#comparison" id="comparison-link" hidden>配对实验</a>
+      </nav>
+      <span class="connection" id="connection" data-state="pending">
+        <i class="led" aria-hidden="true"></i><span>正在连接</span>
+      </span>
+    </div>
+  </header>
+  <main class="shell">
+    <header class="page-heading">
+      <div>
+        <h1 id="page-title">电力操作评测</h1>
+        <p class="page-meta">RM65 单右臂配 CTAG2F120 夹爪</p>
+      </div>
+      <p class="page-meta">Isaac Sim 6.2（CPU PhysX）</p>
+    </header>
+
+    <form id="setup" class="workspace">
+      <section class="panel config" id="workspace" aria-labelledby="config-title">
+        <div class="panel-heading">
+          <h2 id="config-title">评测配置</h2>
+          <button class="text-action" type="reset">恢复默认</button>
+        </div>
+        <div class="config-body">
+          <fieldset>
+            <legend>台架任务</legend>
+            <div class="task-lane" role="group" aria-labelledby="single-press">
+              <span class="task-lane-label" id="single-press">单钮</span>
+              <label class="choice">
+                <input type="checkbox" name="tasks" value="press_green" checked>
+                <span class="task-path" aria-hidden="true"><i class="cap green"></i></span>
+                <span>按绿钮</span>
+              </label>
+              <label class="choice">
+                <input type="checkbox" name="tasks" value="press_red" checked>
+                <span class="task-path" aria-hidden="true"><i class="cap red"></i></span>
+                <span>按红钮</span>
+              </label>
+            </div>
+            <div class="task-lane" role="group" aria-labelledby="ordered-press">
+              <span class="task-lane-label" id="ordered-press">顺序</span>
+              <label class="choice">
+                <input type="checkbox" name="tasks" value="green_then_red" checked>
+                <span class="task-path" aria-hidden="true"><i class="cap green"></i>›<i class="cap red"></i></span>
+                <span>先绿后红</span>
+              </label>
+              <label class="choice">
+                <input type="checkbox" name="tasks" value="red_then_green" checked>
+                <span class="task-path" aria-hidden="true"><i class="cap red"></i>›<i class="cap green"></i></span>
+                <span>先红后绿</span>
+              </label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>指令测试集</legend>
+            <div class="choices" id="language"></div>
+          </fieldset>
+          <div class="field-grid two">
+            <label>评测策略<select name="policy">
+              <option value="reference">物理参考脚本</option><option value="hold">静止负对照</option>
+              <option value="wrong">误按负对照</option><option value="http">HTTP 策略服务</option>
+              <option value="lerobot">本地 LeRobot 权重</option>
+            </select></label>
+            <label>视觉背景<select name="background">
+              <option value="fixed">固定台架</option><option value="photos">六面工厂照片</option>
+              <option value="3d">三维工厂布局</option>
+            </select></label>
+          </div>
+          <div class="field-grid sampling">
+            <label>测试种子<input name="seeds" type="text" placeholder="默认 10 个独立种子" autocomplete="off"></label>
+            <label>每种子重复次数<input type="number" name="repeats" min="1" step="1" value="2" required></label>
+            <label>最长控制步数<input type="number" name="horizon" min="1" step="1" value="180" required></label>
+          </div>
+          <label class="choice rgb-option">
+            <input type="checkbox" name="rgb">
+            <span>启用前视和腕部 RGB</span>
+          </label>
+        </div>
+        <details class="disclosure" id="controls">
+          <summary>初态、扰动与动作表示<span class="chevron" aria-hidden="true"></span></summary>
+          <div class="field-grid three">
+            <label>初始关节分布<select name="initial"><option value="nominal">标准</option><option value="perturbed">扩大扰动</option></select></label>
+            <label>回合内扰动<select name="disturbance"><option value="none">关闭</option><option value="joint_offset">短时关节偏移</option></select></label>
+            <label>动作表示<select name="action-mode"><option value="joint">六轴绝对关节位置</option><option value="ee">指垫位置与朝向</option></select></label>
+          </div>
+        </details>
+        <details class="disclosure" id="sources">
+          <summary>模型、训练记录与资产路径<span class="chevron" aria-hidden="true"></span></summary>
+          <div class="field-grid two">
+            <label>HTTP 策略地址<input name="endpoint" placeholder="http://127.0.0.1:…" autocomplete="off"></label>
+            <label>HTTP 模型版本<input name="model-id"></label>
+            <label>LeRobot 权重目录<input name="checkpoint"></label>
+            <label>训练记录 JSON<input name="training"></label>
+            <label>六面图片目录<input name="photos" placeholder="默认使用公开车间全景"></label>
+            <label>三维工厂 plan.json<input name="factory-plan" placeholder="默认使用本机缓存"></label>
+            <label>H012 右臂 USD<input name="robot-usd" placeholder="默认使用项目资产库"></label>
+          </div>
+        </details>
+        <div class="plan">
+          <div>
+            <p class="plan-count" id="plan-title">计划 <strong id="count">—</strong> 回合</p>
+            <p class="formula" id="formula" aria-live="polite"></p>
+          </div>
+          <button type="submit" class="launch" id="launch" disabled><span id="launch-label">开始评测</span></button>
+        </div>
+      </section>
+
+      <section class="panel camera-card" aria-labelledby="camera-title">
+        <div class="panel-heading">
+          <h2 id="camera-title">H012 台架取景</h2>
+          <div class="segmented" aria-label="预览相机" role="group">
+            <button type="button" data-camera="front" aria-pressed="true">前视</button>
+            <button type="button" data-camera="wrist" aria-pressed="false">腕部</button>
+          </div>
+        </div>
+        <div class="camera-frame">
+          <button type="button" class="frame-open" id="open-image" aria-label="放大相机初态帧" disabled>
+            <img id="camera-image" alt="" hidden>
+            <span id="camera-empty" class="frame-empty">正在读取相机记录</span>
+            <span class="frame-expand" aria-hidden="true"><i></i></span>
+          </button>
+        </div>
+        <div class="camera-footer">
+          <div class="frame-details">
+            <span id="frame-caption">已保存的初态图</span>
+            <span id="frame-size" hidden></span>
+          </div>
+          <a id="frame-source" class="inline-link" target="_blank" rel="noopener" hidden>来源批次</a>
+        </div>
+      </section>
+    </form>
+    <p id="notice" class="message" role="status" aria-live="polite" hidden></p>
+
+    <section id="batches" class="panel history" aria-labelledby="batch-title">
+      <div class="panel-heading">
+        <div class="history-title">
+          <h2 id="batch-title">评测批次</h2>
+          <p class="batch-summary"><span><b id="total-jobs">—</b> 个批次</span><span>已评分 <b id="total-scored">—</b> 回合</span><span>进行中 <b id="active-jobs">—</b></span></p>
+        </div>
+        <label class="searchbox"><span class="magnify" aria-hidden="true"></span>
+          <span class="sr-only">搜索批次或策略</span><input type="search" id="job-search" placeholder="搜索批次或策略">
+        </label>
+      </div>
+      <div id="runs"></div>
+    </section>
+
+    <section id="comparison" class="panel comparison" aria-labelledby="compare-title" hidden>
+      <div class="panel-heading"><h2 id="compare-title">配对实验</h2></div>
+      <form id="pair" class="pair-fields">
+        <label>基线批次<select id="left"></select></label>
+        <label>对照批次<select id="right"></select></label>
+        <label>比较变量<select id="vary"></select></label>
+        <button type="submit" class="secondary">比较</button>
+      </form>
+      <p id="delta" class="compare-result" role="status" aria-live="polite" hidden></p>
+    </section>
+  </main>
+  <div id="mobile-plan" class="mobile-plan" hidden>
+    <a href="#plan-title">计划 <strong id="mobile-count">—</strong> 回合</a>
+    <button type="submit" form="setup" class="launch" id="mobile-launch" disabled>
+      <span id="mobile-launch-label">开始评测</span>
+    </button>
+  </div>
+  <dialog id="image-dialog" class="lightbox" aria-labelledby="image-title">
+    <div class="dialog-head"><h2 id="image-title">相机初态帧</h2>
+      <button id="close-image" class="secondary" type="button">关闭</button>
+    </div>
+    <img id="large-image" alt="">
+    <p id="image-source"></p>
+  </dialog>
+</body>
+</html>

@@ -2,6 +2,54 @@
   "schema_version": 1,
   "libraries": [
     {
+      "id": "isaaclab_arena_power_eval",
+      "kind": "evaluation_runtime",
+      "repository_url": "https://github.com/isaac-sim/IsaacLab-Arena",
+      "revision": "ccc08da56e07b867ecf01af795092440142fe920",
+      "entry": "power_eval/arena_runtime.py",
+      "notes": "H012 电力评测使用上游顺序谓词、连续步和进度跟踪。批次可导出 Arena 逐回合结果。"
+    },
+    {
+      "id": "lerobot_power_eval",
+      "kind": "policy_and_environment_interface",
+      "repository_url": "https://github.com/huggingface/lerobot",
+      "version": "0.7.0",
+      "entry": "power_eval/integrations.py"
+    },
+    {
+      "id": "lerobot_so101_tabletop_isaac",
+      "kind": "envhub_interface_test",
+      "repository_url": "https://huggingface.co/lerobot/so101-tabletop-isaac",
+      "revision": "ccbdf2be7f8494e39f68f36e36c4fbdb72aa3a3d",
+      "entry": "power_eval/integrations.py"
+    },
+    {
+      "id": "nvidia_arena_envhub_examples",
+      "kind": "source_reference",
+      "repository_url": "https://huggingface.co/nvidia/isaaclab-arena-envs",
+      "revision": "489d48af6f39196f07de9a87e7d42ce922e45545",
+      "entry": "docs/电力操作评测契约.md"
+    },
+    {
+      "id": "poly_haven_machine_shop_01",
+      "kind": "photographic_background",
+      "repository_url": "https://polyhaven.com/a/machine_shop_01",
+      "source_sha256": "0c4b0aef41f93bd9f3ab598e8ca87c46813b67505d49331d42c86fde0f8d6b63",
+      "license": "CC0",
+      "entry": "power_eval/photos.py"
+    },
+    {
+      "id": "genie_sim",
+      "kind": "docker_source_reference",
+      "repository_url": "https://github.com/AgibotTech/genie_sim",
+      "revision": "6ca11c7593ecf6b7dae58c28fd19f4a789a0dd46",
+      "version": "3.2.0",
+      "license": "MPL-2.0; assets follow their source licenses",
+      "entry": "docs/Genie数采集成.md",
+      "config": "assets/genie/integration.json",
+      "notes": "从既有Docker挂载定位源码及资产，只读复用；本机源码含未提交修改，实际文件hash随每个生成方案保存。CPU编译镜像与Isaac Sim 6.2控制服务分离。"
+    },
+    {
       "id": "vla_assets",
       "kind": "local_directory",
       "link_path": "third_party/vla_assets",
@@ -10,8 +58,14 @@
       "repository_url": null,
       "revision": null,
       "redistribution": "external_only",
-      "layers": ["L0_原始档案", "L1_制作资产", "L2_仿真运行", "L3_前端展示"],
-      "notes": "用户本机资产归档，尚无独立Git远端；逐资产许可证/版本待登记。"
+      "layers": [
+        "L0_原始档案",
+        "L1_制作资产",
+        "L2_仿真运行",
+        "L3_前端展示"
+      ],
+      "notes": "用户本机L0–L3资产归档；2026-11-17整理散落资料与历史输出，旧路径保留兼容链接，记录及回滚在_整理记录/20261117。目录编目不等于逐项功能验收；逐资产许可证/版本待登记。",
+      "entry": "third_party/vla_assets/README.md"
     },
     {
       "id": "oxford_devices",
@@ -36,7 +90,29 @@
       "repository_url": "https://github.com/ros-claw/simscene",
       "revision": "7a51df945d7010233023b8bfe3ca41aa1c1427ce",
       "entry": "docs/SimScene_资产工具与当前场景接入.md",
-      "notes": "已验收版本记录，不自动安装或更新；本项目附着模式禁用独立worker。"
+      "notes": "已验收版本记录，不自动安装或更新；本项目附着模式禁用独立worker。2026-11-06通过本地MCP适配与Genie场景方案、逐物体编辑及采集元数据联动。"
+    },
+    {
+      "id": "h012_rm65_ros2_v2",
+      "kind": "local_simulation_asset",
+      "library": "vla_assets",
+      "entry": "third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/README.md",
+      "version": "20261117_ctag120_native",
+      "runtime": "Isaac Sim 6.2 / PhysX CPU 240Hz / ROS_DOMAIN_ID=58",
+      "repository_url": null,
+      "redistribution": "source_license_not_verified",
+      "notes": "整机＋单右臂唯一完整包；CTAG120按关联仓库develop闭环补全0～120mm，每侧7线性mimic+2被动原生闭合铰链，无额外电机/外部ROS1程序。实际间隙/2064帧闭环/实体干涉/ROS/TF/7RGB/底盘/物性/换目录通过，未动臂运动学和相机标定。官网1.5kg与ROS惯性和不同，力速及精确RM65型号/左腕标定/雷达边界仍保留。旧GUI运行目录暂留，未自动迁移旧服务/数据。",
+      "hardware_model_user_reported": "RM65-6F-V",
+      "controller_generation": 3,
+      "exact_hardware_variant_verified": false,
+      "mass_policy": "Official arm base and J1-J5. Complete CAD 20261116 Y6/Z6 inertials for J6. CTAG2F120 nominal 1.5 kg by scaling the housing mass and inertia with vendor finger inertials preserved.",
+      "distribution": "one combined full-robot and right-arm ZIP; no separate right-arm archive",
+      "delivery_package": "third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/H012_整机与单右臂_ROS2_120mm夹爪_20261117.zip",
+      "gripper_stroke_mm": 120,
+      "gripper_kinematic_source": "manufacturer-associated Gitee develop commit0c1826ae285d4631e2e673227df1ba49ad5fcf8e",
+      "gripper_model_inertial_sum_kg": 1.5,
+      "gripper_vendor_urdf_inertial_sum_kg": 0.6963297180252391,
+      "gripper_public_product_mass_kg": 1.5
     }
   ]
 }

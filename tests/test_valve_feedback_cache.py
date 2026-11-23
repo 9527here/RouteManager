@@ -10,6 +10,7 @@ from valve_feedback_cache import SceneGuard
 class Path:
     def __init__(self, prim, name):self.prim,self.name=prim,name
     def GetPrimPath(self):return self.prim
+    def IsPropertyPath(self):return True
     def __str__(self):return self.prim+'.'+self.name
 
 
@@ -33,6 +34,11 @@ class CacheGuardRegression(TestCase):
         with self.assertRaises(RuntimeError):g.check()
     def test_viewport_camera_motion_keeps_geometry_cache(self):
         g=self.guard();g.changed(self.notice([Path('/Camera','xformOp:transform')]),None);g.check()
+    def test_first_viewport_center_attribute_is_not_physics_topology(self):
+        g=self.guard();g.changed(self.notice(resync=[Path('/Camera','omni:kit:centerOfInterest')]),None);g.check()
+        for path in [Path('/Camera','physics:collisionEnabled'),Path('/Support','omni:kit:centerOfInterest'),'/Camera']:
+            g=self.guard();g.changed(self.notice(resync=[path]),None)
+            with self.assertRaises(RuntimeError):g.check()
     def test_close_revokes_subscription_once(self):
         g=self.guard();token=g.token;g.close();g.close();token.Revoke.assert_called_once()
 

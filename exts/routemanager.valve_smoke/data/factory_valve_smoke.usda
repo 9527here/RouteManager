@@ -1,0 +1,1526 @@
+#usda 1.0
+(
+    customLayerData = {
+        dictionary cameraSettings = {
+            dictionary Front = {
+                double3 position = (5, 0, 0)
+                double radius = 5
+            }
+            dictionary Perspective = {
+                double3 position = (3.9000000000000004, -4.6000000000000005, 2.500000000000001)
+                double3 target = (-0.2978873582473138, 1.4277356938935792, 1.423618626090433)
+            }
+            dictionary Right = {
+                double3 position = (0, -5, 0)
+                double radius = 5
+            }
+            dictionary Top = {
+                double3 position = (0, 0, 5)
+                double radius = 5
+            }
+            string boundCamera = "/OmniverseKit_Persp"
+        }
+        dictionary metricsAssembler = {
+            dictionary "/World/Flow_Tmp_Ref" = {
+                string write_layer = "metrics:UnitsAdjust-b801ea06ef9548ad67aa51d123c8f21f.metricsAssembler"
+            }
+            int version = 1
+        }
+        dictionary omni_layer = {
+            string authoring_layer = "./工厂阀门1_分闸弥漫烟雾_合闸消散.usda"
+            dictionary locked = {
+            }
+            dictionary muteness = {
+            }
+        }
+        dictionary renderSettings = {
+            double "rtx:directLighting:sampledLighting:maxRayUnexposedIntensity" = 6399.9990234375
+            bool "rtx:flow:enabled" = 1
+            bool "rtx:flow:pathTracingEnabled" = 1
+            bool "rtx:flow:rayTracedReflectionsEnabled" = 1
+            bool "rtx:flow:rayTracedTranslucencyEnabled" = 1
+            double "rtx:indirectDiffuse:maxRayUnexposedIntensity" = 6399.9990234375
+            double "rtx:pathtracing:fireflyFilter:maxPerEmissiveUnexposedIntensity" = 3199.99951171875
+            double "rtx:pathtracing:fireflyFilter:maxUnexposedIntensityPerSample" = 3199.99951171875
+            double "rtx:pathtracing:fireflyFilter:maxUnexposedIntensityPerSampleDiffuse" = 3199.99951171875
+            int "rtx:post:tonemap:op" = 4
+            double "rtx:raytracing:inscattering:maxRTSampleUnexposedIntensity" = 204799.96875
+            double "rtx:rtpt:fireflyFilter:maxPerEmissiveUnexposedIntensity" = 3199.99951171875
+            double "rtx:rtpt:fireflyFilter:maxUnexposedIntensityPerSample" = 3199.99951171875
+            double "rtx:rtpt:fireflyFilter:maxUnexposedIntensityPerSampleDiffuse" = 3199.99951171875
+            double "rtx:translucency:maxRayUnexposedIntensity" = 19199.998046875
+        }
+    }
+    defaultPrim = "World"
+    endTimeCode = 216000
+    metersPerUnit = 1
+    startTimeCode = 0
+    subLayers = [
+        @metrics:UnitsAdjust-b801ea06ef9548ad67aa51d123c8f21f.metricsAssembler@
+    ]
+    timeCodesPerSecond = 60
+    upAxis = "Z"
+)
+
+def Xform "World"
+{
+    def Xform "SmokeDemo" (
+        customData = {
+            string smokePreset = "DarkSmoke"
+            string smokeSource = "/home/jy/RouteManager/outputs/flow_smoke_20261120_6wf6b4s7/downloaded/Assets/Extensions/Samples/Flow/presets/Smoke/DarkSmoke.usda"
+        }
+        displayName = "纯烟雾 · DarkSmoke"
+    )
+    {
+        def FlowEmitterSphere "flowEmitterSphere"
+        {
+            custom float allocationScale = 1
+            custom bool applyPostPressure = 0
+            custom float burn = 0
+            custom float coupleRateBurn = 0
+            custom float coupleRateDivergence = 0
+            float coupleRateFuel = 2
+            float coupleRateSmoke = 2
+            float coupleRateTemperature = 2
+            float coupleRateVelocity = 100
+            custom float divergence = 0
+            custom bool enabled = 0
+            float fuel = 0
+            int layer = 1
+            custom bool multisample = 0
+            custom uint numSubSteps = 1
+            custom float physicsVelocityScale = 0
+            custom float3 position = (-0.00059724494, 0.000090522975, 1.1194823)
+            float radius = 0.025
+            custom bool radiusIsWorldSpace = 1
+            float smoke = 0
+            float temperature = 0
+            float3 velocity = (0.12, 0.05, 0.25)
+            custom bool velocityIsWorldSpace = 0
+        }
+
+        def FlowSimulate "flowSimulate"
+        {
+            custom uint blockMinLifetime = 4
+            float densityCellSize = 0.015
+            custom bool enableHighPrecisionDensity = 0
+            custom bool enableHighPrecisionVelocity = 0
+            custom bool enableLowPrecisionDensity = 0
+            custom bool enableLowPrecisionVelocity = 0
+            custom bool enableSmallBlocks = 0
+            custom bool enableVariableTimeStep = 0
+            custom bool forceClear = 0
+            custom bool forceDisableCoreSimulation = 0
+            custom bool forceDisableEmitters = 0
+            custom bool forceSimulate = 0
+            custom bool interpolateTimeSteps = 0
+            int layer = 1
+            custom uint maxStepsPerSimulate = 1
+            custom bool physicsCollisionEnabled = 0
+            custom bool physicsConvexCollision = 1
+            custom bool simulateWhenPaused = 0
+            custom float stepsPerSecond = 60
+            custom float timeScale = 1
+            custom uint velocitySubSteps = 1
+
+            def FlowAdvectionCombustionParams "advection"
+            {
+                custom float buoyancyMaxSmoke = 1
+                custom float buoyancyPerSmoke = 0
+                float buoyancyPerTemp = 0.05
+                custom float burnPerTemp = 4
+                custom bool combustionEnabled = 0
+                custom float coolingRate = 1.5
+                float divergencePerBurn = 4
+                custom bool downsampleEnabled = 1
+                custom bool enabled = 1
+                custom bool forceFadeEnabled = 0
+                custom float fuelPerBurn = 0.25
+                custom bool globalFetch = 0
+                float3 gravity = (0, 0, -1)
+                custom float ignitionTemp = 0.05
+                custom float smokePerBurn = 3
+                custom float tempPerBurn = 5
+
+                def FlowAdvectionChannelParams "velocity"
+                {
+                    custom float damping = 0.01
+                    custom float fade = 1
+                    float secondOrderBlendFactor = 0.5
+                    custom float secondOrderBlendThreshold = 0.001
+                }
+
+                def FlowAdvectionChannelParams "temperature"
+                {
+                    custom float damping = 0
+                    custom float fade = 0
+                    float secondOrderBlendFactor = 0.5
+                    custom float secondOrderBlendThreshold = 0.001
+                }
+
+                def FlowAdvectionChannelParams "fuel"
+                {
+                    custom float damping = 0
+                    custom float fade = 0
+                    float secondOrderBlendFactor = 0.5
+                    custom float secondOrderBlendThreshold = 0.001
+                }
+
+                def FlowAdvectionChannelParams "smoke"
+                {
+                    custom float damping = 0.3
+                    float fade = 0.25
+                    float secondOrderBlendFactor = 0.5
+                    custom float secondOrderBlendThreshold = 0.001
+                }
+
+                def FlowAdvectionChannelParams "divergence"
+                {
+                    custom float damping = 0.01
+                    custom float fade = 1
+                    custom float secondOrderBlendFactor = 0.5
+                    custom float secondOrderBlendThreshold = 0.001
+                }
+
+                def FlowAdvectionChannelParams "burn"
+                {
+                    custom float damping = 0
+                    custom float fade = 0
+                    custom float secondOrderBlendFactor = 0.9
+                    custom float secondOrderBlendThreshold = 0.001
+                }
+            }
+
+            def FlowVorticityParams "vorticity"
+            {
+                custom float burnMask = 0
+                float constantMask = 0.5
+                custom float densityMask = 0
+                custom bool enabled = 1
+                float forceScale = 12
+                custom float fuelMask = 0
+                custom float smokeMask = 0
+                custom float temperatureMask = 0
+                custom float velocityLinearMask = 0
+                custom float velocityLogScale = 1
+                custom float velocityMask = 1
+            }
+
+            def FlowPressureParams "pressure"
+            {
+                custom bool enabled = 1
+            }
+
+            def FlowSummaryAllocateParams "summaryAllocate"
+            {
+                custom bool enableNeighborAllocation = 1
+                custom float smokeThreshold = 0.02
+                custom float speedThreshold = 1
+                custom float speedThresholdMinSmoke = 0
+            }
+
+            def FlowSparseNanoVdbExportParams "nanoVdbExport"
+            {
+                custom bool burnEnabled = 0
+                custom bool divergenceEnabled = 0
+                custom bool enabled = 0
+                custom bool fuelEnabled = 0
+                custom bool interopEnabled = 0
+                custom bool readbackClearOnStart = 1
+                custom bool readbackClearOnStop = 1
+                custom asset readbackDirectory = @@
+                custom bool readbackEnabled = 0
+                custom rel readbackMaterial
+                custom bool readbackOpenVDB = 1
+                custom bool smokeEnabled = 1
+                custom bool statisticsEnabled = 1
+                custom bool temperatureEnabled = 0
+                custom bool velocityEnabled = 0
+            }
+        }
+
+        def FlowOffscreen "flowOffscreen"
+        {
+            int layer = 1
+
+            def FlowShadowParams "shadow"
+            {
+                float attenuation = 50
+                custom bool coarsePropagate = 1
+                custom bool enabled = 1
+                custom bool isPointLight = 0
+                float3 lightDirection = (-1, 1, 1)
+                custom float3 lightPosition = (0, 0, 0)
+                custom float minIntensity = 0.125
+                custom uint numSteps = 16
+                custom float stepOffsetScale = 1
+                custom float stepSizeScale = 0.75
+            }
+
+            def FlowRayMarchColormapParams "colormap"
+            {
+                custom float colorScale = 2.5
+                custom float[] colorScalePoints = [1, 1, 1, 1, 1, 1]
+                custom uint resolution = 32
+                float4[] rgbaPoints = [(0.0154, 0.0177, 0.0154, 0.004902), (0.1, 0.1, 0.1, 0.504902), (0.1, 0.1, 0.1, 0.504902), (0.1, 0.1, 0.1, 0.8), (0.1, 0.1, 0.1, 0.8), (0.1, 0.1, 0.1, 0.7)]
+                custom float[] xPoints = [0, 0.05, 0.15, 0.6, 0.85, 1]
+            }
+
+            def FlowDebugVolumeParams "debugVolume"
+            {
+                custom bool applyPreShadow = 0
+                custom bool enableSpeedAsTemperature = 0
+                custom bool enableVelocityAsDensity = 0
+                custom float3 velocityScale = (0.01, 0.01, 0.01)
+            }
+        }
+
+        def FlowRender "flowRender"
+        {
+            int layer = 1
+
+            def FlowRayMarchParams "rayMarch"
+            {
+                float attenuation = 50
+                custom float colorScale = 1
+                custom bool enableBlockWireframe = 0
+                custom bool enableRawMode = 0
+                custom float shadowFactor = 1
+                custom float stepSizeScale = 0.75
+
+                def FlowRayMarchCloudParams "cloud"
+                {
+                    custom float3 ambientColor = (0.4, 0.55, 0.9)
+                    custom float ambientMultiplier = 1
+                    custom float3 attenuationMultiplier = (1, 1, 1)
+                    custom float densityMultiplier = 0.5
+                    custom bool enableCloudMode = 0
+                    custom int numShadowSteps = 10
+                    custom float shadowStepMultiplier = 1
+                    custom float3 sunDirection = (1, 1, 1)
+                    custom float3 volumeBaseColor = (1.1, 1, 0.95)
+                    custom float volumeColorMultiplier = 1
+                }
+            }
+
+            def FlowRenderSettingsParams "renderSettings"
+            {
+            }
+        }
+    }
+
+    def DomeLight "SmokePreviewLight"
+    {
+        color3f inputs:color = (0.75, 0.8, 0.9)
+        float inputs:intensity = 400
+    }
+
+    def Cube "SmokePreviewFloor" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/SmokePreviewMaterial>
+        double size = 2
+        token visibility = "invisible"
+        float3 xformOp:scale = (8, 8, 0.03)
+        double3 xformOp:translate = (0, 0, -0.04)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Material "SmokePreviewMaterial"
+    {
+        token outputs:surface.connect = </World/SmokePreviewMaterial/Shader.outputs:surface>
+
+        def Shader "Shader"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.2, 0.2, 0.2)
+            float inputs:roughness = 0.9
+            token outputs:surface
+        }
+    }
+
+    def Xform "ValveSmokeDemo" (
+        customData = {
+            dictionary valveSmokeBinding = {
+                bool calibrated_to_hardware = 0
+                double closed_deg = 0
+                string diffusion_json = '[{"path": "/World/FactorySmokeHaze/Diffusion_0", "density": 1.2, "delay_s": 0.8}, {"path": "/World/FactorySmokeHaze/Diffusion_1", "density": 0.7, "delay_s": 1.4}, {"path": "/World/FactorySmokeHaze/Diffusion_2", "density": 0.4, "delay_s": 2.5}]'
+                string joint_path = "/World/ValveSmokeDemo/Valve/Asset/valve_1/wheel_link/wheel_joint"
+                double open_deg = 90
+                string smoke_root = "/World/SmokeDemo"
+                string views_json = '{"close": {"eye": [0.55, -0.95, 1.5440512604809127], "target": [0, 0, 1.2440512604809126], "focal_mm": 35.0}, "wide": {"eye": [3.9, -4.6, 2.5], "target": [0, 1.0, 1.5], "focal_mm": 25.0}}'
+            }
+        }
+        displayName = "阀门1 · 烟雾联动演示"
+    )
+    {
+        def Xform "Valve"
+        {
+            float3 xformOp:scale = (0.01, 0.01, 0.01)
+            double3 xformOp:translate = (0, 0, 1.0670356745815597)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+
+            def Xform "Asset" (
+                prepend references = @../../../../datasets/vla_data/L2_仿真运行/场景/操作台_piper_table_v2/asserts/valve/valve_1/valve_asset.usd@
+            )
+            {
+                over "valve_1" (
+                    delete apiSchemas = ["PhysicsArticulationRootAPI", "PhysxArticulationAPI"]
+                )
+                {
+                    over "base_link"
+                    {
+                        bool physics:kinematicEnabled = 1
+
+                        over "FixedJoint"
+                        {
+                            bool physics:jointEnabled = 0
+                        }
+                    }
+
+                    over "wheel_link"
+                    {
+                        vector3f physics:angularVelocity = (-1.834237e-8, -3.0377727e-9, -0.6103826)
+                        vector3f physics:velocity = (2.9600298e-7, -0.000008976562, 8.722907e-10)
+                        quatf xformOp:orient = (0.9999999, 7.159542e-9, -6.3155308e-9, 0.00053436024)
+                        double3 xformOp:translate = (-0.05972449481487274, 0.009052216075360775, 5.244660377502441)
+
+                        over "wheel_joint" (
+                            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+                        )
+                        {
+                            float drive:angular:physics:damping = 0.5
+                            float drive:angular:physics:maxForce = 2
+                            float drive:angular:physics:stiffness = 5
+                            float drive:angular:physics:targetPosition = 0
+                            float drive:angular:physics:targetVelocity = 0
+                            uniform token drive:angular:physics:type = "force"
+                            uniform bool physics:excludeFromArticulation = 1
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    def Xform "FactoryEnvironment" (
+        displayName = "工厂检修车间 · NVIDIA官方模块"
+    )
+    {
+        def Xform "Module_0"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-4.99999942780339, -3.0000003051757744, 1.8369697984199349e-16, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallB_6M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_1"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-4.99999942780339, -3.0000003051757744, 3.000000238120549, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallB_6M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_2"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-4.99999942780339, 2.9999996948242256, 1.8369697984199349e-16, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallB_6M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_3"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-4.99999942780339, 2.9999996948242256, 3.000000238120549, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallB_6M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_4"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (5.00000057219661, -3.0000003051757744, 1.8369697984199349e-16, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallB_6M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_5"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (5.00000057219661, -3.0000003051757744, 3.000000238120549, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallB_6M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_6"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (5.00000057219661, 2.9999996948242256, 1.8369697984199349e-16, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallB_6M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_7"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (5.00000057219661, 2.9999996948242256, 3.000000238120549, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallB_6M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_8"
+        {
+            matrix4d xformOp:transform = ( (6.123233995736766e-17, 1, 0, 0), (-1, 6.123233995736766e-17, 0, 0), (0, 0, 1, 0), (-2.9999996948242256, 6.00000057219661, 1.8369697984199349e-16, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallB_6M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_9"
+        {
+            matrix4d xformOp:transform = ( (6.123233995736766e-17, 1, 0, 0), (-1, 6.123233995736766e-17, 0, 0), (0, 0, 1, 0), (-2.9999996948242256, 6.00000057219661, 3.000000238120549, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallB_6M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_10"
+        {
+            matrix4d xformOp:transform = ( (6.123233995736766e-17, 1, 0, 0), (-1, 6.123233995736766e-17, 0, 0), (0, 0, 1, 0), (3.0000003051757744, 6.00000057219661, 1.8369697984199349e-16, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallB_6M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_11"
+        {
+            matrix4d xformOp:transform = ( (6.123233995736766e-17, 1, 0, 0), (-1, 6.123233995736766e-17, 0, 0), (0, 0, 1, 0), (3.0000003051757744, 6.00000057219661, 3.000000238120549, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallB_6M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_12"
+        {
+            matrix4d xformOp:transform = ( (6.123233995736766e-17, 1, 0, 0), (-1, 6.123233995736766e-17, 0, 0), (0, 0, 1, 0), (-2.9999996948242256, -5.99999942780339, 1.8369697984199349e-16, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallB_6M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_13"
+        {
+            matrix4d xformOp:transform = ( (6.123233995736766e-17, 1, 0, 0), (-1, 6.123233995736766e-17, 0, 0), (0, 0, 1, 0), (-2.9999996948242256, -5.99999942780339, 3.000000238120549, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallB_6M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_14"
+        {
+            matrix4d xformOp:transform = ( (6.123233995736766e-17, 1, 0, 0), (-1, 6.123233995736766e-17, 0, 0), (0, 0, 1, 0), (3.0000003051757744, -5.99999942780339, 1.8369697984199349e-16, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallB_6M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_15"
+        {
+            matrix4d xformOp:transform = ( (6.123233995736766e-17, 1, 0, 0), (-1, 6.123233995736766e-17, 0, 0), (0, 0, 1, 0), (3.0000003051757744, -5.99999942780339, 3.000000238120549, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallB_6M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_16"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-5.099999997764826, -5.999999208450335, 1.2246540779316264e-17, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_PillarA_9M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_17"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-5.099999997764826, 6.000000791549665, 1.2246540779316264e-17, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_PillarA_9M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_18"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (4.900000002235174, -5.999999208450335, 1.2246540779316264e-17, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_PillarA_9M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_19"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (4.900000002235174, 6.000000791549665, 1.2246540779316264e-17, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_PillarA_9M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_20"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-4.499999729344676, -3.100000395927864, 6.099999997764826, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_BeamA_9M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_21"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-4.499999729344676, 2.899999604072136, 6.099999997764826, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_BeamA_9M.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_22"
+        {
+            matrix4d xformOp:transform = ( (-1, 1.2246467991473532e-16, 0, 0), (-1.2246467991473532e-16, -1, 0, 0), (0, 0, 1, 0), (-3.103049547277643, 3.512298640242789, 0, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/packing_table.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_23"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (2.787448685791555, 3.4711215566212696, -0.0007847229171554148, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/dolly.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_24"
+        {
+            matrix4d xformOp:transform = ( (6.123233995736766e-17, 1, 0, 0), (-1, 6.123233995736766e-17, 0, 0), (0, 0, 1, 0), (3.898552793308979, 4.679833354268348, 0.47992270350628985, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_FireExtinguisher_02.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_25"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-4.99799894200873, 1.5727269941703903, 0.14999938964845114, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_FuseBox_01.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_26"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-4.997999065657002, 4.2733990697548005, 2.1025338308691857, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallWire_02.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_27"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (4.583701431943819, 1.5727269941703903, 0.14999938964845114, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_FuseBox_01.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_28"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (4.88735435064798, 4.399999265670793, 1.208331448994619, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_FuseBox_04.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_29"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (0, 0.009812584503149202, 0, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/packing_table.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_30"
+        {
+            matrix4d xformOp:transform = ( (6.123233995736766e-17, 1, 0, 0), (-1, 6.123233995736766e-17, 0, 0), (0, 0, 1, 0), (2.5999841605468754, 0.3000387191772462, 0, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/ConveyorBelt_A05.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_31"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-3.000000610351549, -2.9999996948242256, 0.0010000858306865581, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_floor02.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_32"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-3.000000610351549, 3.0000003051757744, 0.0010000858306865581, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_floor02.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_33"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (2.999999389648451, -2.9999996948242256, 0.0010000858306865581, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_floor02.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_34"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (2.999999389648451, 3.0000003051757744, 0.0010000858306865581, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_floor02.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_35"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-4.599996485710222, 2.7999975585938044, 3.0615814611776755e-17, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_RackFrame_03.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_36"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-0.5999964857102226, 2.7999975585938044, 3.0615814611776755e-17, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_RackFrame_03.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_37"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-2.6, 2.800000514984119, 0.8948923415342194, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_RackShelf_01.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_38"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-2.6, 2.800000514984119, 1.8448923415342193, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_RackShelf_01.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_39"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-2.6, 2.800000514984119, 2.8448923415342193, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_RackShelf_01.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_40"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-3.7, 2.8, 0.8999998474121128, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_CardBoxA_01.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_41"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-2.6, 2.8, 0.8999998474121128, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_CardBoxA_01.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def Xform "Module_42"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (-0, 1, 0, 0), (0, 0, 1, 0), (-1.5, 2.8, 0.8999998474121128, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+
+            def Xform "Asset" (
+                prepend references = @../../../outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_CardBoxA_01.usd@</Root>
+            )
+            {
+            }
+        }
+
+        def RectLight "Light_0_0"
+        {
+            float inputs:height = 0.6
+            float inputs:intensity = 18000
+            float inputs:width = 1.5
+            double3 xformOp:translate = (-3, -3, 5.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def RectLight "Light_0_3"
+        {
+            float inputs:height = 0.6
+            float inputs:intensity = 18000
+            float inputs:width = 1.5
+            double3 xformOp:translate = (-3, 0, 5.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def RectLight "Light_0_6"
+        {
+            float inputs:height = 0.6
+            float inputs:intensity = 18000
+            float inputs:width = 1.5
+            double3 xformOp:translate = (-3, 3, 5.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def RectLight "Light_3_0"
+        {
+            float inputs:height = 0.6
+            float inputs:intensity = 18000
+            float inputs:width = 1.5
+            double3 xformOp:translate = (0, -3, 5.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def RectLight "Light_3_3"
+        {
+            float inputs:height = 0.6
+            float inputs:intensity = 18000
+            float inputs:width = 1.5
+            double3 xformOp:translate = (0, 0, 5.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def RectLight "Light_3_6"
+        {
+            float inputs:height = 0.6
+            float inputs:intensity = 18000
+            float inputs:width = 1.5
+            double3 xformOp:translate = (0, 3, 5.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def RectLight "Light_6_0"
+        {
+            float inputs:height = 0.6
+            float inputs:intensity = 18000
+            float inputs:width = 1.5
+            double3 xformOp:translate = (3, -3, 5.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def RectLight "Light_6_3"
+        {
+            float inputs:height = 0.6
+            float inputs:intensity = 18000
+            float inputs:width = 1.5
+            double3 xformOp:translate = (3, 0, 5.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def RectLight "Light_6_6"
+        {
+            float inputs:height = 0.6
+            float inputs:intensity = 18000
+            float inputs:width = 1.5
+            double3 xformOp:translate = (3, 3, 5.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def Xform "FactorySmokeHaze"
+    {
+        def FlowEmitterSphere "flowEmitterSphere"
+        {
+            custom float allocationScale = 1
+            custom bool applyPostPressure = 0
+            custom float burn = 0
+            custom float coupleRateBurn = 0
+            custom float coupleRateDivergence = 0
+            custom float coupleRateFuel = 2
+            custom float coupleRateSmoke = 0
+            custom float coupleRateTemperature = 2
+            custom float coupleRateVelocity = 2
+            custom float divergence = 0
+            custom bool enabled = 0
+            custom float fuel = 0.8
+            int layer = 2
+            custom bool multisample = 0
+            custom uint numSubSteps = 1
+            custom float physicsVelocityScale = 0
+            custom float3 position = (0, 0, 0)
+            custom float radius = 10
+            custom bool radiusIsWorldSpace = 1
+            custom float smoke = 0
+            custom float temperature = 0.5
+            float3 velocity = (0, 0, 400)
+            custom bool velocityIsWorldSpace = 0
+        }
+
+        def FlowSimulate "flowSimulate"
+        {
+            custom uint blockMinLifetime = 4
+            custom float densityCellSize = 0.06
+            custom bool enableHighPrecisionDensity = 0
+            custom bool enableHighPrecisionVelocity = 0
+            custom bool enableLowPrecisionDensity = 0
+            custom bool enableLowPrecisionVelocity = 0
+            custom bool enableSmallBlocks = 0
+            custom bool enableVariableTimeStep = 0
+            custom bool forceClear = 0
+            custom bool forceDisableCoreSimulation = 0
+            custom bool forceDisableEmitters = 0
+            custom bool forceSimulate = 0
+            custom bool interpolateTimeSteps = 0
+            int layer = 2
+            custom uint maxStepsPerSimulate = 1
+            custom bool physicsCollisionEnabled = 0
+            custom bool physicsConvexCollision = 1
+            custom bool simulateWhenPaused = 0
+            custom float stepsPerSecond = 60
+            custom float timeScale = 1
+            custom uint velocitySubSteps = 1
+
+            def FlowAdvectionCombustionParams "advection"
+            {
+                custom float buoyancyMaxSmoke = 1
+                custom float buoyancyPerSmoke = 0
+                custom float buoyancyPerTemp = 2
+                custom float burnPerTemp = 4
+                custom bool combustionEnabled = 0
+                custom float coolingRate = 1.5
+                custom float divergencePerBurn = 0
+                custom bool downsampleEnabled = 1
+                custom bool enabled = 1
+                custom bool forceFadeEnabled = 0
+                custom float fuelPerBurn = 0.25
+                custom bool globalFetch = 0
+                float3 gravity = (0, 0, -0.1)
+                custom float ignitionTemp = 0.05
+                custom float smokePerBurn = 3
+                custom float tempPerBurn = 5
+
+                def FlowAdvectionChannelParams "velocity"
+                {
+                    custom float damping = 0.01
+                    custom float fade = 1
+                    custom float secondOrderBlendFactor = 0.5
+                    custom float secondOrderBlendThreshold = 0.001
+                }
+
+                def FlowAdvectionChannelParams "divergence"
+                {
+                    custom float damping = 0.01
+                    custom float fade = 1
+                    custom float secondOrderBlendFactor = 0.5
+                    custom float secondOrderBlendThreshold = 0.001
+                }
+
+                def FlowAdvectionChannelParams "temperature"
+                {
+                    custom float damping = 0
+                    custom float fade = 0
+                    custom float secondOrderBlendFactor = 0.9
+                    custom float secondOrderBlendThreshold = 0.001
+                }
+
+                def FlowAdvectionChannelParams "fuel"
+                {
+                    custom float damping = 0
+                    custom float fade = 0
+                    custom float secondOrderBlendFactor = 0.9
+                    custom float secondOrderBlendThreshold = 0.001
+                }
+
+                def FlowAdvectionChannelParams "burn"
+                {
+                    custom float damping = 0
+                    custom float fade = 0
+                    custom float secondOrderBlendFactor = 0.9
+                    custom float secondOrderBlendThreshold = 0.001
+                }
+
+                def FlowAdvectionChannelParams "smoke"
+                {
+                    custom float damping = 0.18
+                    custom float fade = 0.015
+                    custom float secondOrderBlendFactor = 0.9
+                    custom float secondOrderBlendThreshold = 0.001
+                }
+            }
+
+            def FlowVorticityParams "vorticity"
+            {
+                custom float burnMask = 0
+                custom float constantMask = 0
+                custom float densityMask = 0
+                custom bool enabled = 1
+                custom float forceScale = 8
+                custom float fuelMask = 0
+                custom float smokeMask = 0
+                custom float temperatureMask = 0
+                custom float velocityLinearMask = 0
+                custom float velocityLogScale = 1
+                custom float velocityMask = 1
+            }
+
+            def FlowPressureParams "pressure"
+            {
+                custom bool enabled = 1
+            }
+
+            def FlowSummaryAllocateParams "summaryAllocate"
+            {
+                custom bool enableNeighborAllocation = 1
+                custom float smokeThreshold = 0.02
+                custom float speedThreshold = 1
+                custom float speedThresholdMinSmoke = 0
+            }
+
+            def FlowSparseNanoVdbExportParams "nanoVdbExport"
+            {
+                custom bool burnEnabled = 0
+                custom bool divergenceEnabled = 0
+                custom bool enabled = 0
+                custom bool fuelEnabled = 0
+                custom bool interopEnabled = 0
+                custom bool readbackClearOnStart = 1
+                custom bool readbackClearOnStop = 1
+                custom asset readbackDirectory = @@
+                custom bool readbackEnabled = 0
+                custom rel readbackMaterial
+                custom bool readbackOpenVDB = 1
+                custom bool smokeEnabled = 1
+                custom bool statisticsEnabled = 1
+                custom bool temperatureEnabled = 0
+                custom bool velocityEnabled = 0
+            }
+        }
+
+        def FlowOffscreen "flowOffscreen"
+        {
+            int layer = 2
+
+            def FlowShadowParams "shadow"
+            {
+                float attenuation = 0.8
+                custom bool coarsePropagate = 1
+                custom bool enabled = 1
+                custom bool isPointLight = 0
+                float3 lightDirection = (-1, 1, 1)
+                custom float3 lightPosition = (0, 0, 0)
+                float minIntensity = 0.02
+                custom uint numSteps = 16
+                custom float stepOffsetScale = 1
+                custom float stepSizeScale = 0.75
+            }
+
+            def FlowRayMarchColormapParams "colormap"
+            {
+                custom float colorScale = 1
+                custom float[] colorScalePoints = [1, 1, 1, 1, 1, 1]
+                custom uint resolution = 32
+                custom float4[] rgbaPoints = [(0.65, 0.67, 0.7, 0.3), (0.65, 0.67, 0.7, 0.3), (0.65, 0.67, 0.7, 0.3), (0.65, 0.67, 0.7, 0.3), (0.65, 0.67, 0.7, 0.3), (0.65, 0.67, 0.7, 0.3)]
+                custom float[] xPoints = [0, 0.05, 0.15, 0.6, 0.85, 1]
+            }
+
+            def FlowDebugVolumeParams "debugVolume"
+            {
+                custom bool applyPreShadow = 0
+                custom bool enableSpeedAsTemperature = 0
+                custom bool enableVelocityAsDensity = 0
+                custom float3 velocityScale = (0.01, 0.01, 0.01)
+            }
+        }
+
+        def FlowRender "flowRender"
+        {
+            int layer = 2
+
+            def FlowRayMarchParams "rayMarch"
+            {
+                float attenuation = 0.8
+                custom float colorScale = 1
+                custom bool enableBlockWireframe = 0
+                custom bool enableRawMode = 0
+                custom float shadowFactor = 1
+                custom float stepSizeScale = 0.75
+
+                def FlowRayMarchCloudParams "cloud"
+                {
+                    custom float3 ambientColor = (0.4, 0.55, 0.9)
+                    custom float ambientMultiplier = 1
+                    custom float3 attenuationMultiplier = (1, 1, 1)
+                    custom float densityMultiplier = 0.5
+                    custom bool enableCloudMode = 0
+                    custom int numShadowSteps = 10
+                    custom float shadowStepMultiplier = 1
+                    custom float3 sunDirection = (1, 1, 1)
+                    custom float3 volumeBaseColor = (1.1, 1, 0.95)
+                    custom float volumeColorMultiplier = 1
+                }
+            }
+
+            def FlowRenderSettingsParams "renderSettings"
+            {
+            }
+        }
+
+        def FlowEmitterBox "Diffusion_0"
+        {
+            float burn = 0
+            float coupleRateFuel = 0
+            float coupleRateSmoke = 2
+            float coupleRateTemperature = 0
+            float coupleRateVelocity = 0.4
+            bool enabled = 0
+            float fuel = 0
+            float3 halfSize = (0.7, 0.6, 0.4)
+            int layer = 2
+            float3 position = (0, 0.1, 1.6940513)
+            float smoke = 0
+            float temperature = 0
+            float3 velocity = (0.08, 0.04, 0.06)
+        }
+
+        def FlowEmitterBox "Diffusion_1"
+        {
+            float burn = 0
+            float coupleRateFuel = 0
+            float coupleRateSmoke = 2
+            float coupleRateTemperature = 0
+            float coupleRateVelocity = 0.4
+            bool enabled = 0
+            float fuel = 0
+            float3 halfSize = (1.7, 1.6, 0.7)
+            int layer = 2
+            float3 position = (0.3, 0.7, 2.0940514)
+            float smoke = 0
+            float temperature = 0
+            float3 velocity = (0.08, 0.04, 0.06)
+        }
+
+        def FlowEmitterBox "Diffusion_2"
+        {
+            float burn = 0
+            float coupleRateFuel = 0
+            float coupleRateSmoke = 2
+            float coupleRateTemperature = 0
+            float coupleRateVelocity = 0.4
+            bool enabled = 0
+            float fuel = 0
+            float3 halfSize = (5.4, 6.4, 2.6)
+            int layer = 2
+            float3 position = (0, 0, 2.6)
+            float smoke = 0
+            float temperature = 0
+            float3 velocity = (0.08, 0.04, 0.06)
+        }
+    }
+}
+
+def Xform "Environment"
+{
+    quatd xformOp:orient = (1, 0, 0, 0)
+    double3 xformOp:scale = (1, 1, 1)
+    double3 xformOp:translate = (0, 0, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+    def DistantLight "defaultLight" (
+        prepend apiSchemas = ["ShapingAPI"]
+    )
+    {
+        float inputs:angle = 1
+        float inputs:exposure = 1.5
+        float inputs:intensity = 600
+        bool inputs:normalize = 1
+        float inputs:shaping:cone:angle = 180
+        float inputs:shaping:cone:softness
+        float inputs:shaping:focus
+        color3f inputs:shaping:focusTint
+        asset inputs:shaping:ies:file
+        custom int omni:rtx:usdluxVersion = 2505
+        quatd xformOp:orient = (0.6532814824381883, 0.2705980500730985, 0.27059805007309845, 0.6532814824381882)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+}
+
+def "Render" (
+    hide_in_stage_window = true
+    no_delete = true
+)
+{
+    def "OmniverseKit"
+    {
+        def "HydraTextures" (
+            hide_in_stage_window = true
+            no_delete = true
+        )
+        {
+            def RenderProduct "omni_kit_widget_viewport_ViewportTexture_0" (
+                prepend apiSchemas = ["OmniRtxSettingsCommonAdvancedAPI_1", "OmniRtxSettingsRtAdvancedAPI_1", "OmniRtxSettingsPtAdvancedAPI_1", "OmniRtxSettingsParticleFieldAPI_1", "OmniRtxPostColorGradingAPI_1", "OmniRtxPostChromaticAberrationAPI_1", "OmniRtxPostBloomPhysicalAPI_1", "OmniRtxPostMatteObjectAPI_1", "OmniRtxPostCompositingAPI_1", "OmniRtxPostDofAPI_1", "OmniRtxPostMotionBlurAPI_1", "OmniRtxPostTvNoiseAPI_1", "OmniRtxPostTonemapIrayReinhardAPI_1", "OmniRtxPostDebugSettingsAPI_1", "OmniRtxDebugSettingsAPI_1"]
+                hide_in_stage_window = true
+                no_delete = true
+            )
+            {
+                rel camera = </OmniverseKit_Persp>
+                token omni:rtx:ambientOcclusion:denoiserMode = "none"
+                token omni:rtx:background:source:texture:textureMode = "repeatMirrored"
+                token omni:rtx:background:source:type = "domeLight"
+                bool omni:rtx:debug:view:pixelDebug:enableFixedTextPos = 1
+                token omni:rtx:directLighting:sampledLighting:denoisingTechnique = "None"
+                bool omni:rtx:dlss:frameGeneration = 0
+                bool omni:rtx:indirectDiffuse:denoiser:enabled = 0
+                bool omni:rtx:material:db:syncLoads = 1
+                token omni:rtx:post:dlss:execMode = "performance"
+                bool omni:rtx:post:registeredCompositing:invertColorCorrection = 1
+                bool omni:rtx:post:registeredCompositing:invertToneMap = 1
+                token omni:rtx:post:tonemap:operator = "hejiHableAlu"
+                bool omni:rtx:pt:adaptiveSampling:filterError = 0
+                uint omni:rtx:pt:adaptiveSampling:fixedSppIterations = 2
+                float omni:rtx:pt:fireflyFilter:maxPerEmissiveUnexposedIntensity = 3199.9995
+                float omni:rtx:pt:fireflyFilter:maxUnexposedIntensityPerSample = 3199.9995
+                float omni:rtx:pt:fireflyFilter:maxUnexposedIntensityPerSampleDiffuse = 3199.9995
+                uint omni:rtx:pt:maxSamplesPerLaunch = 2073600
+                uint omni:rtx:pt:mgpu:maxPixelsPerRegionExponent = 12
+                bool omni:rtx:reflections:denoiser:enabled = 0
+                token omni:rtx:rendermode = "RealTimePathTracing"
+                color3f omni:rtx:rt:ambientLight:color = (0.1, 0.1, 0.1)
+                bool omni:rtx:rt:demoire = 0
+                float omni:rtx:rt:directLighting:maxRayUnexposedIntensity = 6399.999
+                bool omni:rtx:rt:ecoMode:enabled = 0
+                float omni:rtx:rt:indirectdiffuse:maxRayUnexposedIntensity = 6399.999
+                float omni:rtx:rt:inscattering:maxRTSampleUnexposedIntensity = 204799.97
+                bool omni:rtx:rt:lightcache:spatialCache:dontResolveConflicts = 1
+                float omni:rtx:rt:refractions:maxRayUnexposedIntensity = 19199.998
+                int omni:rtx:rt:sss:samples = 1
+                float omni:rtx:rtpt:fireflyFilter:maxPerEmissiveUnexposedIntensity = 3199.9995
+                float omni:rtx:rtpt:fireflyFilter:maxUnexposedIntensityPerSample = 3199.9995
+                float omni:rtx:rtpt:fireflyFilter:maxUnexposedIntensityPerSampleDiffuse = 3199.9995
+                uint omni:rtx:rtpt:maxVolumeBounces = 15
+                float omni:rtx:rtpt:modulatingRoughnessThreshold = 0.08
+                bool omni:rtx:scene:hydra:materialSyncLoads = 1
+                bool omni:rtx:scene:hydra:mdlMaterialWarmup = 1
+                rel orderedVars = </Render/Vars/LdrColor>
+                custom bool overrideClipRange = 0
+                uniform int2 resolution = (1280, 720)
+            }
+        }
+    }
+
+    def RenderSettings "OmniverseGlobalRenderSettings" (
+        prepend apiSchemas = ["OmniRtxSettingsGlobalRtAdvancedAPI_1", "OmniRtxSettingsGlobalPtAdvancedAPI_1"]
+        no_delete = true
+    )
+    {
+        rel products = </Render/OmniverseKit/HydraTextures/omni_kit_widget_viewport_ViewportTexture_0>
+    }
+
+    def "Vars" (
+        hide_in_stage_window = true
+        no_delete = true
+    )
+    {
+        def RenderVar "LdrColor" (
+            hide_in_stage_window = true
+            no_delete = true
+        )
+        {
+            uniform string sourceName = "LdrColor"
+            uniform token sourceType = "raw"
+        }
+    }
+}
+
+over "OmniverseKit_Persp" (
+    prepend apiSchemas = ["OmniRtxCameraAutoExposureAPI_1", "OmniRtxCameraExposureAPI_1"]
+    customData = {
+        dictionary omni = {
+            dictionary kit = {
+                bool hide_in_stage_window = 1
+                bool no_delete = 1
+            }
+        }
+    }
+    hide_in_stage_window = true
+    kind = "component"
+    no_delete = true
+)
+{
+    float2 clippingRange = (0.01, 10000000)
+    float exposure:fStop = 5
+    float exposure:responsivity = 1.1026709
+    float exposure:time = 0.02
+    float focalLength = 25
+    float focusDistance = 400
+    float horizontalAperture = 36
+    custom uniform vector3d omni:kit:centerOfInterest = (0, 0, -7.423910878376086)
+    float verticalAperture = 20.25
+    float3 xformOp:rotateXYZ = (54.73561, -6.3611094e-15, 135)
+    float3 xformOp:scale = (1, 1, 1)
+    matrix4d xformOp:transform = ( (0.82060641565478, 0.571493753759579, -1.3877787807814454e-17, 0), (-0.08285999683054242, 0.11897845698744552, 0.9894333467688103, -0), (0.5654549774398107, -0.8119353522212666, 0.1449884557537976, 0), (3.9000000000000004, -4.6000000000000005, 2.500000000000001, 1) )
+    double3 xformOp:translate = (5, 5, 5)
+    uniform token[] xformOpOrder = ["xformOp:transform"]
+}
+
+def PhysicsScene "PhysicsScene" (
+    prepend apiSchemas = ["NewtonSceneAPI", "PhysxSceneAPI"]
+)
+{
+}
+
+over "OmniverseKit_Front" (
+    customData = {
+        dictionary omni = {
+            dictionary kit = {
+                bool hide_in_stage_window = 1
+                bool no_delete = 1
+            }
+        }
+    }
+    hide_in_stage_window = true
+    kind = "component"
+    no_delete = true
+)
+{
+    float2 clippingRange = (1, 10000000)
+    float horizontalAperture = 50
+    custom uniform vector3d omni:kit:centerOfInterest = (0, 0, -5)
+    token projection = "orthographic"
+    float verticalAperture = 50
+    float3 xformOp:rotateXYZ = (90, -1.2722219e-14, 90)
+    float3 xformOp:scale = (1, 1, 1)
+    double3 xformOp:translate = (5, 0, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+}
+
+over "OmniverseKit_Right" (
+    customData = {
+        dictionary omni = {
+            dictionary kit = {
+                bool hide_in_stage_window = 1
+                bool no_delete = 1
+            }
+        }
+    }
+    hide_in_stage_window = true
+    kind = "component"
+    no_delete = true
+)
+{
+    float2 clippingRange = (1, 10000000)
+    float horizontalAperture = 50
+    custom uniform vector3d omni:kit:centerOfInterest = (0, 0, -5)
+    token projection = "orthographic"
+    float verticalAperture = 50
+    float3 xformOp:rotateXYZ = (90, -1.41245e-30, 1.2722219e-14)
+    float3 xformOp:scale = (1, 1, 1)
+    double3 xformOp:translate = (0, -5, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+}
+
+over "OmniverseKit_Top" (
+    customData = {
+        dictionary omni = {
+            dictionary kit = {
+                bool hide_in_stage_window = 1
+                bool no_delete = 1
+            }
+        }
+    }
+    hide_in_stage_window = true
+    kind = "component"
+    no_delete = true
+)
+{
+    float2 clippingRange = (1, 10000000)
+    float horizontalAperture = 50
+    custom uniform vector3d omni:kit:centerOfInterest = (0, 0, -5)
+    token projection = "orthographic"
+    float verticalAperture = 50
+    float3 xformOp:rotateXYZ = (-1.2722219e-14, -7.016709e-15, -90)
+    float3 xformOp:scale = (1, 1, 1)
+    double3 xformOp:translate = (0, 0, 5)
+    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+}
+

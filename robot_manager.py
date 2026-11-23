@@ -137,6 +137,7 @@ class RobotManager:
         # 见 udp_teleop.py；与进程内 VR 遥操作是**互斥的两条路**，由
         # start_udp_teleop 启动，启动时挂起进程内 VR 对手臂/夹爪的写入。
         self._udp_link = None
+        self._vr_teaching = None
         self._udp_cfg = self._config.get("udp_teleop") or {}
 
         # 进程内 ROS2 契约节点（ros2_bridge/contract_node.py）。
@@ -167,10 +168,21 @@ class RobotManager:
        显式传 True/False 时按调用方要求执行，供调试脚本和离线渲染使用。
         """
         from scripts.physics_view_guard import guard
+        collector = getattr(self, '_human_collection_runner', None)
+        if collector is not None and collector.recorder is not None:
+            collector.observe_stop()
         if not guard(self, logger):
+            for owner in (collector, getattr(self, '_vr_teaching', None)):
+                recording = getattr(owner, 'recorder', None)
+                if recording is not None:
+                    recording.problem(self._physics_view_fault)
+                    recording.control('unknown', 'failed')
             # 保持窗口响应，但不再进入mimic/发布器的native读写回退循环。
             self.simulation_app.update()
             return
+        station=getattr(self,'_l3_station',None)
+        if station is not None and hasattr(station,'_drain_ui_requests'):
+            station._drain_ui_requests()
         self._process_ros_commands()
         # XRoboToolkit 遥操作端（UDP）目标。放在 ROS 之后：两条路都在时 UDP 赢
         # （VR 遥操作是实时的，ROS 指令是任务式的，让实时的覆盖更符合直觉）。
@@ -199,6 +211,9 @@ class RobotManager:
         # 腕部等挂载相机每帧跟随 link 运动(转腕时相机跟着转)；offsets 有缓存,
         # 文件没变就是一次矩阵乘, 开销可忽略。
         self._apply_static_camera_offsets()
+        teaching = getattr(self, '_vr_teaching', None)
+        if teaching is not None:
+            teaching.step()
         should_render = True if render is None else bool(render)
         if render is None and self._render_interval > 1:
             self._render_counter += 1
@@ -207,9 +222,90 @@ class RobotManager:
             else:
                 self._render_counter = 0
         self.world.step(render=should_render)
+        if teaching is not None:
+            teaching.sample(should_render)
+        # 录制必须在物理主线程、完整物理步之后；同步动作会嵌套调用 step。
+        if collector is not None and collector.recorder is not None:
+            try:
+                collector.recorder.sample(rendered=should_render)
+                collector.poll()
+            except Exception as error:
+                logger.exception('人形数采失败，不中断现有控制: %s', error)
+                if collector.recorder is not None:
+                    collector.recorder.errors.append('主循环采集异常: ' + str(error))
         self._publish_ros_state()
         self._publish_udp_state()
         self._publish_ros2_contract()
+
+    def register_collection_camera(self, prim_path: str, width: int = 640, height: int = 480):
+        """按需包装场景中已有的 Camera prim；不创建新的相机 prim。"""
+        import uuid
+        import omni.usd
+        from pxr import UsdGeom
+        from isaacsim.sensors.camera import Camera
+        from scripts.physics_view_guard import guard
+        self._require_robot()
+        if int(width) < 1 or int(height) < 1:
+            raise ValueError('相机分辨率必须为正数')
+        if prim_path in self._cameras:
+            return {'prim_path': prim_path, 'already_registered': True}
+        stage = omni.usd.get_context().get_stage()
+        prim = stage.GetPrimAtPath(prim_path)
+        if not prim or not prim.IsValid() or not prim.IsA(UsdGeom.Camera):
+            raise ValueError('指定路径不是场景中已有的相机 prim: ' + prim_path)
+        camera = Camera(prim_path=prim_path, name='collection_' + uuid.uuid4().hex,
+                        resolution=(int(width), int(height)))
+        camera.initialize()
+        if not guard(self, logger):
+            raise RuntimeError('注册相机后物理视图不可用，禁止采集')
+        self._cameras[prim_path] = camera
+        return {'prim_path': prim_path, 'resolution': [int(width), int(height)],
+                'already_registered': False, 'requires_render_warmup': True}
+
+    def collect_verified_human_action(self, action_id: str, output_root: str = None,
+                                      camera_paths: list = None, sample_period_s: float = 1/30,
+                                      genie: dict = None):
+        """采集一次已验证人形动作；要求先载入相应工作站场景。"""
+        from pathlib import Path
+        from scripts.human_collection_runner import HumanCollectionRunner
+        workcell_output = getattr(self, '_workcell_output', None)
+        if not workcell_output:
+            raise RuntimeError('请先加载统一工作站及对应场景')
+        runner = getattr(self, '_human_collection_runner', None)
+        if runner is not None and runner.recorder is not None:
+            raise RuntimeError('已有采集正在运行')
+        root = Path(output_root) if output_root else Path(__file__).resolve().parent / 'outputs/human_data_collection/source_v5'
+        runner = HumanCollectionRunner(self, root, workcell_output)
+        self._human_collection_runner = runner
+        return runner.run(action_id, camera_paths=camera_paths or (), sample_period_s=sample_period_s, genie=genie)
+
+    def human_collection_status(self):
+        """返回当前采集或最近一次采集的真实终态。"""
+        runner = getattr(self, '_human_collection_runner', None)
+        return runner.status() if runner is not None else {'status': 'idle'}
+
+    def apply_genie_scene(self, plan_path: str):
+        """将 Docker 编译的 Genie 静态背景附着到暂停的当前工作站。"""
+        from scripts.genie_runtime import apply
+        return apply(self, plan_path)
+
+    def restore_genie_scene(self):
+        """恢复原光照并隐藏本会话的 Genie 背景。"""
+        from scripts.genie_runtime import restore
+        return restore(self)
+
+    def genie_scene_status(self):
+        """返回当前 Genie 来源和实际随机化参数。"""
+        from scripts.genie_runtime import episode_metadata
+        metadata = episode_metadata(self)
+        return {'active': bool(getattr(self, '_genie_integration', None) and
+                               self._genie_integration.get('active')),
+                'metadata': metadata}
+
+    def stop_human_collection(self):
+        """请求工作站停止动作，待动作退出后保存中断结果。"""
+        runner = getattr(self, '_human_collection_runner', None)
+        return runner.request_stop() if runner is not None else {'status': 'idle'}
 
     def set_render_interval(self, interval: int):
         """运行时调整自动渲染频率；1 表示每个物理步都渲染。"""
@@ -714,6 +810,12 @@ class RobotManager:
         mapping = self._mimic_map_from_urdf(names)
         if mapping is None:
             mapping = self._mimic_map_from_names(names)
+        mapping = mapping or {}
+        native = self._native_mimic_map_from_stage(names)
+        self._native_mimic_followers = {i for entries in native.values() for i, _ in entries}
+        for leader, entries in native.items():
+            # 关系用于接口隐藏从动轴；PhysX原生约束接管实际联动。
+            mapping[leader] = entries
         self._mimic_map = mapping or None
         self._mimic_targets = None
         self._gripper_followers = {i for entries in mapping.values()
@@ -726,6 +828,26 @@ class RobotManager:
         # 底盘/颈部不依赖 mimic，但同样必须在**加载后**统一驱动参数
         self._tune_wheel_drives()
         self._tune_neck_drives()
+
+    def _native_mimic_map_from_stage(self, names):
+        """从当前Articulation实际DOF路径读PhysX约束，避免依赖外置JSON或名称猜测。"""
+        import omni.usd
+        from pxr import PhysxSchema
+        stage = omni.usd.get_context().get_stage()
+        paths = list(self.articulation._physics_view.dof_paths[0])
+        indices = {str(p): i for i, p in enumerate(paths)}
+        result = {}
+        for index, path in enumerate(paths):
+            prim = stage.GetPrimAtPath(path)
+            for schema in prim.GetAppliedSchemas():
+                if not schema.startswith('PhysxMimicJointAPI:'):
+                    continue
+                api = PhysxSchema.PhysxMimicJointAPI(prim, schema.split(':', 1)[1])
+                reference = api.GetReferenceJointRel().GetTargets()
+                if reference and str(reference[0]) in indices:
+                    result.setdefault(indices[str(reference[0])], []).append(
+                        (index, -float(api.GetGearingAttr().Get())))
+        return result
 
     def _mimic_map_from_urdf(self, names):
         """按 URDF `<mimic>` 标签建表（链式展开到根主动关节）。无标签时返回 None。"""
@@ -757,8 +879,10 @@ class RobotManager:
         """按人形关节命名规则建表（无 URDF 来源时的兜底，见 _build_mimic_map）。"""
         mapping = {}
         for side in ("left", "right"):
-            leader = f"{side}_gripper_right_2_joint"
-            if leader not in names:
+            # 外壳版按部位规范将主动轴命名为*_gripper_joint，旧资产继续兼容。
+            leader = next((n for n in (f"{side}_gripper_joint",
+                           f"{side}_gripper_right_2_joint") if n in names), None)
+            if leader is None:
                 continue
             entries = []
             for n in names:
@@ -815,8 +939,9 @@ class RobotManager:
         try:
             names = list(self.articulation.dof_names)
             # 人形用 `*_gripper_*`；单独加载官方 RM65+CT 时夹爪关节叫 `ctag_*`
+            native = getattr(self, '_native_mimic_followers', set())
             idx = [i for i, n in enumerate(names)
-                   if "gripper" in n or n.startswith("ctag")]
+                   if ("gripper" in n or n.startswith("ctag")) and i not in native]
             if not idx:
                 return
             view = self.articulation._physics_view
@@ -986,7 +1111,8 @@ class RobotManager:
 
         if command_positions is None:
             vr_q = getattr(self._vr_teleop, "_q_all", None) \
-                if self._vr_teleop is not None else None
+                if (self._vr_teleop is not None and getattr(self._vr_teleop, '_status', {}).get('running', False)
+                    and not getattr(self._vr_teleop, '_suspended', False)) else None
             if vr_q is not None and len(vr_q) == len(names):
                 command_positions = vr_q
             else:
@@ -1020,11 +1146,15 @@ class RobotManager:
                     previous, leader_target, rtol=0.0, atol=1e-6):
                 continue
 
-            idxs = [i for i, _ in entries]
-            raw = np.asarray([leader_target * g for _, g in entries],
+            active = [(i, g) for i, g in entries
+                      if i not in getattr(self, '_native_mimic_followers', set())]
+            if not active:
+                continue
+            idxs = [i for i, _ in active]
+            raw = np.asarray([leader_target * g for _, g in active],
                              dtype=np.float32)
             try:
-                self.articulation.set_joint_position_targets(
+                self._set_joint_position_targets(
                     raw.reshape(1, -1), joint_indices=idxs)
             except Exception:
                 # 缓存**只在写成功后**更新: 失败(如物理视图暂时不可用)时
@@ -1364,6 +1494,7 @@ class RobotManager:
 
         joint_names = list(self.articulation.dof_names) if self.articulation else []
         logger.info(f"机器人已加载: {staged_path}，关节数: {len(joint_names)}")
+        self._collection_model_source = (self.articulation, urdf_path)
         return {"usd_path": dest_path, "prim_path": staged_path, "joint_names": joint_names}
 
     def get_joint_names(self, full: bool = False):
@@ -1453,7 +1584,7 @@ class RobotManager:
             leader = self._gripper_leader_for(s, names)
             if not leader:
                 continue
-            self.articulation.set_joint_position_targets(
+            self._set_joint_position_targets(
                 np.asarray([[target]], dtype=np.float32),
                 joint_indices=[names.index(leader)])
             done[s] = round(target, 5)
@@ -1470,6 +1601,9 @@ class RobotManager:
         单臂（官方 RM65+CT 单独加载）：关节叫 `ctag_R2` 之类，命名对不上，
         此时 `_mimic_map` 里**只有一个主动关节**，直接用它（side 参数忽略）。
         """
+        standard = f"{side}_gripper_joint"
+        if standard in names:
+            return standard
         leader = self._GRIPPER_LEADER.get(side)
         if leader and leader in names:
             return leader
@@ -1641,7 +1775,7 @@ class RobotManager:
                         [f"{s}_wrist_joint"]:
                     if n in names:
                         q[names.index(n)] = float(home.get(n, 0.0))
-            self.articulation.set_joint_position_targets(
+            self._set_joint_position_targets(
                 q.reshape(1, -1).astype(np.float32))
         except Exception as e:
             logger.warning(f"手臂回 home 失败(继续): {e!r}")
@@ -1860,6 +1994,9 @@ class RobotManager:
 
     def _set_vr_suspended(self, flag: bool):
         """自动抓取期间挂起 VR 手臂/夹爪写入，避免两边抢控制权。"""
+        teaching = getattr(self, '_vr_teaching', None)
+        if teaching is not None:
+            teaching.set_suspended(flag)
         if self._vr_teleop is not None:
             try:
                 self._vr_teleop.set_suspended(flag)
@@ -2545,6 +2682,7 @@ class RobotManager:
 
         joint_names = list(self.articulation.dof_names)
         logger.info(f"机器人已加载: {arti_path}，关节数: {len(joint_names)}")
+        self._collection_model_source = (self.articulation, usd_path)
         return {"usd_path": usd_path, "prim_path": arti_path, "joint_names": joint_names}
 
     def _fix_gripper_joint_gains(self, prim_path: str, min_damping: float = 0.05,
@@ -2643,7 +2781,7 @@ class RobotManager:
                 self.articulation.get_joint_positions()).reshape(-1).copy()
             for i, n in zip(idxs, applied):
                 targets[i] = applied[n]
-            self.articulation.set_joint_position_targets(
+            self._set_joint_position_targets(
                 targets[idxs].reshape(1, -1).astype(np.float32),
                 joint_indices=idxs)
             logger.info(f"home_pose 已应用: {applied}")
@@ -2677,16 +2815,36 @@ class RobotManager:
             self.articulation.get_joint_positions()).reshape(-1).copy()
         for i, n in zip(idxs, pose):
             targets[i] = float(pose[n])
-        self.articulation.set_joint_position_targets(
+        self._set_joint_position_targets(
             targets[idxs].reshape(1, -1).astype(np.float32),
             joint_indices=idxs)
 
     # ---------- VR 遥操作 ----------
 
-    def start_vr_teleop(self, **kwargs):
-        """启动 Pico 4 VR 遥操作（需 scripts/teleop/setup_isaacteleop.sh 安装）。
-        参数默认值取 config.json robot.teleop，调用传参可覆盖。"""
+    def start_vr_teleop(self, backend: str = 'xrobotoolkit', **kwargs):
+        """默认启动 XRoboToolkit 位姿输入；接管由 enable_vr_teaching 显式完成。"""
         self._require_robot()
+        if backend == 'xrobotoolkit':
+            if self._udp_link is not None:
+                raise RuntimeError('请先停止旧 UDP 关节遥操作，不能同时接管')
+            teaching = getattr(self, '_vr_teaching', None)
+            if teaching is not None:
+                return teaching.status()
+            if self._vr_teleop is not None:
+                self._vr_teleop.set_suspended(True)
+            from scripts.vr_teaching_runtime import VRTeaching
+            options = {'workspace_scale': self._config.get('teleop', {}).get('workspace_scale', .7)}
+            options.update({k:v for k,v in self._config.get('vr_teaching', {}).items()
+                            if k in ('port', 'workspace_scale', 'rotation')})
+            options.update(kwargs)
+            self._vr_teaching = VRTeaching(self, **options)
+            return self._vr_teaching.status()
+        if backend != 'cloudxr':
+            raise ValueError('未知 VR 后端')
+        if getattr(self, '_vr_teaching', None) is not None:
+            raise RuntimeError('请先停止 XRoboToolkit 示教')
+        if self.articulation is not None and all(n in self.articulation.dof_names for n in _BASE_DRIVE_JOINTS):
+            raise RuntimeError('旧 CloudXR 差速路径不适用于当前四轮八驱整机，请使用 XRoboToolkit')
         if self._vr_teleop is None:
             from isaac_teleop import VRTeleopManager
             self._vr_teleop = VRTeleopManager(self)
@@ -2701,14 +2859,70 @@ class RobotManager:
         return self._vr_teleop.start(**defaults)
 
     def stop_vr_teleop(self):
+        teaching = getattr(self, '_vr_teaching', None)
+        if teaching is not None:
+            result = teaching.stop()
+            self._vr_teaching = None
+            return result
         if self._vr_teleop is None:
             return {"status": "not_running"}
         return self._vr_teleop.stop()
 
     def vr_teleop_status(self):
+        if getattr(self, '_vr_teaching', None) is not None:
+            return self._vr_teaching.status()
         if self._vr_teleop is None:
             return {"running": False}
         return self._vr_teleop.status()
+
+    def enable_vr_teaching(self, contact_body: str = None):
+        """对齐当前朝向并由主线程启动示教；接合前必须松开握把。"""
+        teaching = getattr(self, '_vr_teaching', None)
+        if teaching is None:
+            raise RuntimeError('请先连接手柄输入')
+        result = teaching.enable(contact_body=contact_body)
+        self.world.play()
+        return result
+
+    def pause_vr_teaching(self):
+        """保持接管侧当前位置并暂停，不自动恢复。"""
+        teaching = getattr(self, '_vr_teaching', None)
+        if teaching is not None:
+            teaching.disable('已手动暂停示教')
+        self.world.pause()
+        return self.vr_teleop_status()
+
+    def record_vr_teaching(self, enabled: bool = True, rgb: bool = False, discard: bool = False):
+        """VR示教回合记录；任务成功标签保持未标注。"""
+        teaching = getattr(self, '_vr_teaching', None)
+        if teaching is None:
+            raise RuntimeError('请先连接并接管 VR 示教')
+        if not enabled or discard:
+            return teaching.finish_recording(discard=discard)
+        if teaching.recorder is not None:
+            raise RuntimeError('已有录制，请先保存或丢弃')
+        cameras = []
+        if rgb:
+            self.register_collection_camera('/OmniverseKit_Persp')
+            cameras.append('/OmniverseKit_Persp')
+            camera = self._cameras[cameras[0]]
+            ready = False
+            for _ in range(240):
+                if not self.world.is_playing():
+                    break
+                self.step(render=True)
+                if getattr(self, '_physics_view_fault', None):
+                    raise RuntimeError(self._physics_view_fault)
+                try:
+                    frame = np.asarray(camera.get_rgba())
+                except RuntimeError:
+                    continue
+                if frame.ndim == 3 and frame.size and float(frame[:,:,:3].mean()) > 2.:
+                    ready = True
+                    break
+            if not ready and self.world.is_playing():
+                raise RuntimeError('相机画面尚未就绪，录制未启动')
+        return teaching.start_recording(cameras)
 
     def vr_axis_calib(self, state: str = "start"):
         """手柄→世界旋转的推杆实测标定: start → 双手柄水平前推30cm → done。
@@ -3630,6 +3844,9 @@ class RobotManager:
         requested = np.asarray([vx, vy, wz], dtype=float)
         if not np.isfinite(requested).all():
             raise ValueError('底盘速度必须为有限数')
+        if (getattr(getattr(self, '_vr_teaching', None), 'enabled', False)
+                and np.any(np.abs(requested) > 1e-12)):
+            raise RuntimeError('VR 双臂示教正在接管，请先暂停示教再走位')
         cfg = self._base_cfg or {}
         vx = float(np.clip(vx, -float(cfg.get('max_vx', .6)), float(cfg.get('max_vx', .6))))
         vy = float(np.clip(vy, -float(cfg.get('max_vy', cfg.get('max_vx', .6))), float(cfg.get('max_vy', cfg.get('max_vx', .6)))))
@@ -3734,7 +3951,7 @@ class RobotManager:
         pose = self._swerve_base_pose()
         command,alignment = transition.update(now,q[si],q[wi],pose)
         arti.set_joint_velocity_targets(np.zeros((1,4),dtype=np.float32),joint_indices=wi)
-        arti.set_joint_position_targets(command.reshape(1,-1).astype(np.float32),joint_indices=si)
+        self._set_joint_position_targets(command.reshape(1,-1).astype(np.float32),joint_indices=si)
         verification = None
         if alignment['ready']:
             if state.get('parking_stop_window') is None:
@@ -3755,7 +3972,7 @@ class RobotManager:
         self._swerve_last_control = dict(status,motion_kind='parking')
         if done:
             if state['gain_override']:
-                arti.set_joint_position_targets(q[wi].reshape(1,-1).astype(np.float32),joint_indices=wi)
+                self._set_joint_position_targets(q[wi].reshape(1,-1).astype(np.float32),joint_indices=wi)
                 stiffness = np.asarray(arti._physics_view.get_dof_stiffnesses()).reshape(-1).copy()
                 stiffness[wi] = state['saved_stiffness']
                 arti._physics_view.set_dof_stiffnesses(stiffness.reshape(1,-1),[0])
@@ -3767,7 +3984,7 @@ class RobotManager:
             self._swerve_stop_window = None
         elif now-transition.started > max(12.,transition.duration+8.):
             # 有界失败后保持当下舵角并转普通停轮，不能把超时误报驻车完成。
-            arti.set_joint_position_targets(q[si].reshape(1,-1).astype(np.float32),joint_indices=si)
+            self._set_joint_position_targets(q[si].reshape(1,-1).astype(np.float32),joint_indices=si)
             self._base_cmd = {'vx':0.,'vy':0.,'wz':0.,'t':time.time()}
             state['brake_sent'] = False
             status.update(phase='failed',message='四轮回正驻车超时，已停止，驻车未验收')
@@ -3795,7 +4012,7 @@ class RobotManager:
             if not state['brake_sent']:
                 arti.set_joint_velocity_targets(np.zeros((1, 4), dtype=np.float32), joint_indices=wi)
                 # 停车一次性保持实测舵角，避免继续追旧目标的满力矩反扭矩；不是打舵回零。
-                arti.set_joint_position_targets(q[si].reshape(1, -1).astype(np.float32), joint_indices=si)
+                self._set_joint_position_targets(q[si].reshape(1, -1).astype(np.float32), joint_indices=si)
                 state['brake_sent'] = True
                 # 中途停止后再次旋转也须重新验证停轮，不能沿用上次放行状态。
                 state['rotation_preposition'] = None
@@ -3816,7 +4033,7 @@ class RobotManager:
                 'stopping': True, 'settling_verification': verification}
             if verification['settled']:
                 if state['gain_override']:
-                    arti.set_joint_position_targets(q[wi].reshape(1, -1).astype(np.float32), joint_indices=wi)
+                    self._set_joint_position_targets(q[wi].reshape(1, -1).astype(np.float32), joint_indices=wi)
                     k = np.asarray(arti._physics_view.get_dof_stiffnesses()).reshape(-1).copy()
                     k[wi] = state['saved_stiffness']
                     arti._physics_view.set_dof_stiffnesses(k.reshape(1, -1), [0])
@@ -3874,7 +4091,7 @@ class RobotManager:
             speeds = solution['wheel_velocity']*(applied_speed/requested_speed) if abs(requested_speed)>1e-12 else np.zeros(4)
             executed_twist = np.zeros(3)
             executed_twist[axis_index] = applied_speed
-            arti.set_joint_position_targets(command.reshape(1,-1).astype(np.float32),joint_indices=si)
+            self._set_joint_position_targets(command.reshape(1,-1).astype(np.float32),joint_indices=si)
             arti.set_joint_velocity_targets(speeds.reshape(1,-1).astype(np.float32),joint_indices=wi)
             delta_yaw = float((ypr[0]-state['prealign_base_ypr_start'][0]+np.pi)%(2*np.pi)-np.pi)
             self._swerve_last_control = {'motion_kind':'cardinal_translation','cardinal_axis':axis,
@@ -3946,7 +4163,7 @@ class RobotManager:
             # 只有真实停轮、切线轮向同步轨迹结束且反馈稳定后，才从0开始旋转。
             state['rotation_applied_speed'] = applied_speed
             speeds = solution['wheel_velocity']*(applied_speed/requested_speed) if abs(requested_speed)>1e-12 else np.zeros(4)
-            arti.set_joint_position_targets(command.reshape(1,-1).astype(np.float32),joint_indices=si)
+            self._set_joint_position_targets(command.reshape(1,-1).astype(np.float32),joint_indices=si)
             arti.set_joint_velocity_targets(speeds.reshape(1,-1).astype(np.float32),joint_indices=wi)
             phase = 'rotating' if verification['ready'] else 'prealign'
             verification = dict(verification,phase=phase)
@@ -3970,7 +4187,7 @@ class RobotManager:
         # 大角度转向先停轮对舵；小偏差按投影降速，避免尚未对准时横擦地面。
         alignment = max(0., float(np.cos(angle_error))) if angle_error < .12 else 0.
         speeds = solution['wheel_velocity']*alignment
-        arti.set_joint_position_targets(solution['steering'].reshape(1, -1).astype(np.float32), joint_indices=si)
+        self._set_joint_position_targets(solution['steering'].reshape(1, -1).astype(np.float32), joint_indices=si)
         arti.set_joint_velocity_targets(speeds.reshape(1, -1).astype(np.float32), joint_indices=wi)
         self._swerve_last_control = {'steering_targets_rad': solution['steering'].tolist(),
             'steering_actual_rad': q[si].tolist(), 'wheel_velocity_targets_rad_s': speeds.tolist(),
@@ -4057,7 +4274,7 @@ class RobotManager:
         self._wheel_pos_target = np.clip(self._wheel_pos_target,
                                          cur[idx] - 0.6, cur[idx] + 0.6)
         tgt = self._wheel_pos_target.reshape(1, -1).astype(np.float32)
-        arti.set_joint_position_targets(tgt, joint_indices=idx)
+        self._set_joint_position_targets(tgt, joint_indices=idx)
 
     def get_joint_states(self, full: bool = False):
         """查询关节指令/反馈。无 ROS2 桥时 feedback = articulation 实际位置。
@@ -4124,6 +4341,16 @@ class RobotManager:
             pass
         return np.asarray(self._joint_positions_flat(), dtype=float)
 
+    def _set_joint_position_targets(self, values, joint_indices=None):
+        """保留下发接口的原有语义，只在调用返回后通知当前源轨迹写者。"""
+        self.articulation.set_joint_position_targets(values, joint_indices=joint_indices)
+        # 只在原 setter 返回后通知主线程录制器，绝不从目标寄存器反推动作时刻。
+        for owner in (getattr(self, '_human_collection_runner', None), getattr(self, '_vr_teaching', None)):
+            recorder = getattr(owner, 'recorder', None)
+            if recorder is not None and hasattr(recorder, 'dispatched'):
+                indices = range(len(self.articulation.dof_names)) if joint_indices is None else joint_indices
+                recorder.dispatched(indices, values)
+
     def _apply_joint_positions(self, positions):
         """把与 dof_names 对齐的位置向量施加到 articulation。
 
@@ -4149,7 +4376,7 @@ class RobotManager:
             indices = [self.articulation.get_dof_index(names[i])
                        for i in keep]
             # 5.x view API 要求 (M, K)，单机器人 M=1
-            self.articulation.set_joint_position_targets(
+            self._set_joint_position_targets(
                 vals[keep].reshape(1, -1), joint_indices=indices)
             self._apply_software_mimic(vals)
         except Exception as e:
@@ -4220,6 +4447,8 @@ class RobotManager:
         :param status_port: 状态回发端口（0=不回发）；契约桥监听它
         :param suspend_vr: 是否挂起进程内 VR 遥操作（默认是，避免两路抢控制权）
         """
+        if getattr(self, '_vr_teaching', None) is not None:
+            raise RuntimeError('请先断开 VR 位姿示教，不能同时写入 UDP 关节目标')
         cfg = self._udp_cfg
         port = int(port if port is not None else cfg.get("port", 63900))
         host = str(host if host is not None else cfg.get("host", "127.0.0.1"))
@@ -4305,7 +4534,7 @@ class RobotManager:
             if not idxs:
                 return
             # 5.x view API 要求 (M, K)，单机器人 M=1
-            self.articulation.set_joint_position_targets(
+            self._set_joint_position_targets(
                 np.asarray(vals, dtype=np.float32).reshape(1, -1),
                 joint_indices=idxs)
             # 软件 mimic 不用在这里显式跑：step() 里的 `_apply_software_mimic()`

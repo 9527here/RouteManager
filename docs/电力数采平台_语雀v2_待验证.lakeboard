@@ -1,0 +1,1482 @@
+{
+  "format": "lakeboard",
+  "type": "Board",
+  "version": "1.0",
+  "diagramData": {
+    "head": {
+      "version": "2.0.0",
+      "theme": {
+        "name": "default"
+      },
+      "rough": {
+        "name": "default"
+      }
+    },
+    "body": [
+      {
+        "id": "87649f8b-8383-5cc0-95cc-eb2189a30d19",
+        "x": 621.3662298828126,
+        "y": 404.6250018554688,
+        "html": "电力机器人<br>数采平台",
+        "type": "mindmap",
+        "defaultContentStyle": {
+          "color": "rgb(38, 38, 38)"
+        },
+        "border": {
+          "fill": "#F5F5F5",
+          "shape": "capsule",
+          "stroke": "transparent",
+          "stroke-width": 2
+        },
+        "layout": {
+          "type": "standard",
+          "direction": [
+            1,
+            0
+          ]
+        },
+        "zIndex": 107,
+        "children": [
+          {
+            "layout": {
+              "quadrant": 1,
+              "type": "standard",
+              "direction": [
+                1,
+                0
+              ],
+              "quadrantConstraint": [
+                1
+              ]
+            },
+            "border": {
+              "shape": "capsule",
+              "stroke-width": 2,
+              "fill": "#FAEDF6",
+              "stroke": "transparent"
+            },
+            "treeEdge": {
+              "stroke-width": 2,
+              "stroke": "#E482D4"
+            },
+            "id": "935dc916-051a-5cb0-931b-8c9d466b1edc",
+            "html": "采集与规模",
+            "zIndex": 16,
+            "children": [
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "2bc04780-25cc-5c41-ba5c-b6adea029697",
+                "html": "数据目标",
+                "zIndex": 4,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "c85bfc46-ad6c-554d-aaf0-acd796d379fe",
+                    "html": "100 项任务",
+                    "zIndex": 0,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "84b6449e-4465-55f8-a1ba-10f3fb2152b7",
+                    "html": "每项 &gt;10h",
+                    "zIndex": 1,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "10216af7-ec21-53ba-9a4f-8d0603ceaf85",
+                    "html": "总体 &gt;1000h",
+                    "zIndex": 2,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "2db83573-7968-5b88-a68c-f713013e75e6",
+                    "html": "质检后有效时长",
+                    "zIndex": 3,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "dc64afbf-e4de-517c-ab95-bcbdd4e157ea",
+                "html": "种子分组",
+                "zIndex": 8,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "a94cf41f-05e4-5e67-97a8-803bf3486119",
+                    "html": "采集 100 / 测试 10",
+                    "zIndex": 5,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "3470318c-288e-53d9-aee9-bf47c34f1d3f",
+                    "html": "验证种子独立",
+                    "zIndex": 6,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "b99c408a-3cbc-50de-8622-4ce012bcb115",
+                    "html": "同源回合不跨集合",
+                    "zIndex": 7,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "1a0d8df4-22f3-59f9-af9c-d68eacbf9bb6",
+                "html": "并发数采",
+                "zIndex": 12,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "ea58fc04-97db-579d-a984-31a6771fa4a6",
+                    "html": "沿用现有引擎",
+                    "zIndex": 9,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "10c07415-8a89-5dc9-ba03-70e465dc1f8f",
+                    "html": "多环境 / 作业队列",
+                    "zIndex": 10,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "798fcff5-c5f3-54b9-801e-1160f1040b62",
+                    "html": "允许慢于实时",
+                    "zIndex": 11,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "3eadffa4-332f-58f6-b929-15bf6d0cd352",
+                "html": "数据入口",
+                "zIndex": 15,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "eddfbc15-5452-55fb-83c6-306c2a5b0d00",
+                    "html": "机器人接触 / VR / 纠偏",
+                    "zIndex": 13,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "3d0d00dc-c24b-5dd1-b56a-aa75c83ceede",
+                    "html": "机构数据单独标记",
+                    "zIndex": 14,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "layout": {
+              "quadrant": 1,
+              "type": "standard",
+              "direction": [
+                1,
+                0
+              ],
+              "quadrantConstraint": [
+                1
+              ]
+            },
+            "border": {
+              "shape": "capsule",
+              "stroke-width": 2,
+              "fill": "#FAEDF6",
+              "stroke": "transparent"
+            },
+            "treeEdge": {
+              "stroke-width": 2,
+              "stroke": "#E482D4"
+            },
+            "id": "c09e85bf-3d08-5922-a808-9d98fde49b80",
+            "html": "场景与随机化",
+            "zIndex": 30,
+            "children": [
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "69e73e51-651b-585d-a5bb-6c512aca5065",
+                "html": "Genie / SimScene",
+                "zIndex": 19,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "f2a86e69-4e5b-5adf-a154-4408fc39a96b",
+                    "html": "LLM 选资产与布局",
+                    "zIndex": 17,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "059b2cd9-c91f-5ebc-b886-f77438568b7b",
+                    "html": "保存方案与实际随机值",
+                    "zIndex": 18,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "2436f5cf-7dd4-591b-bb56-b31797e88b40",
+                "html": "六面图片背景",
+                "zIndex": 25,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "b7551ee9-b94c-5411-80d8-5d215194cbea",
+                    "html": "工厂图裁剪 / 六面贴图",
+                    "zIndex": 20,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "6aa4529c-b4b9-500e-894b-96c76d45e9c1",
+                    "html": "机器人置于六面体内",
+                    "zIndex": 21,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "559d8f67-1d1e-5a03-8b6f-edd4b01b616f",
+                    "html": "透视 / 接缝 / 曝光",
+                    "zIndex": 22,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "d00a935f-f37a-50c7-a022-7e767a9a90e3",
+                    "html": "近场工位保留 3D",
+                    "zIndex": 23,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "ad635a8b-aa70-5fb2-93f5-a408328d0488",
+                    "html": "移动视点检查视差",
+                    "zIndex": 24,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "8ea771e4-3519-521f-832b-cf56ac4923b0",
+                "html": "光照 / 地面 / 材质",
+                "zIndex": 26,
+                "children": []
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "5bcdf8cb-05bd-54bf-996f-d1e095822940",
+                "html": "控件颜色与文字保持",
+                "zIndex": 27,
+                "children": []
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "f5c489ce-0cfb-5a64-98ba-d8cbe6a8dfd5",
+                "html": "初态 / 布局变化",
+                "zIndex": 29,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "879d302b-9db2-501d-bcda-a17d0f48b59a",
+                    "html": "可达 / 碰撞 / 接触复验",
+                    "zIndex": 28,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "layout": {
+              "quadrant": 1,
+              "type": "standard",
+              "direction": [
+                1,
+                0
+              ],
+              "quadrantConstraint": [
+                1
+              ]
+            },
+            "border": {
+              "shape": "capsule",
+              "stroke-width": 2,
+              "fill": "#FAEDF6",
+              "stroke": "transparent"
+            },
+            "treeEdge": {
+              "stroke-width": 2,
+              "stroke": "#E482D4"
+            },
+            "id": "66bf0ce9-00f5-553a-97c0-5c20fa319901",
+            "html": "多机器人实时推理",
+            "zIndex": 38,
+            "children": [
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "7d5015dd-bc28-5a98-b990-19e3d9d0ea4c",
+                "html": "同一场景同时操作",
+                "zIndex": 31,
+                "children": []
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "53bf79b4-9ebd-5143-b217-5c15ae632e08",
+                "html": "各机器人独立闭环",
+                "zIndex": 34,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "00b48756-4647-5361-93ba-021f6d9f220f",
+                    "html": "观测与 action 归属",
+                    "zIndex": 32,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "5b5b99c9-5be0-523b-b494-09bcd766299e",
+                    "html": "共享对象 / 互相遮挡",
+                    "zIndex": 33,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "eeb3c40c-f1dd-5075-860d-54fe02b5d0c2",
+                "html": "渲染适配与改造",
+                "zIndex": 37,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "5c5c858e-04c3-5e1c-9a64-d7665f3389d2",
+                    "html": "平铺 / 资产共享 / LOD",
+                    "zIndex": 35,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "5c449aad-6184-5dba-927c-bb6eb40f08f4",
+                    "html": "帧率 / 推理 / 总延迟",
+                    "zIndex": 36,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "layout": {
+              "quadrant": 1,
+              "type": "standard",
+              "direction": [
+                1,
+                0
+              ],
+              "quadrantConstraint": [
+                1
+              ]
+            },
+            "border": {
+              "shape": "capsule",
+              "stroke-width": 2,
+              "fill": "#FAEDF6",
+              "stroke": "transparent"
+            },
+            "treeEdge": {
+              "stroke-width": 2,
+              "stroke": "#E482D4"
+            },
+            "id": "19034159-9388-5b4d-b974-755d0c09cef7",
+            "html": "数据筛选与处理",
+            "zIndex": 66,
+            "children": [
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "78025793-5e56-5fa7-bd0a-cf8caa0c5a95",
+                "html": "自动质检",
+                "zIndex": 43,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "76ffc682-6766-5877-929e-fc067f50df8a",
+                    "html": "字段 / NaN / 单位",
+                    "zIndex": 39,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "ecc0b7e1-55b6-5fdc-a476-b861b2a7364d",
+                    "html": "缺帧 / 黑帧 / 冻结",
+                    "zIndex": 40,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "45db3f37-b7b8-507f-a539-607cec83f579",
+                    "html": "时间偏差 / 帧号",
+                    "zIndex": 41,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "a445c6bc-3f4c-5d69-8dab-8cbd86be4442",
+                    "html": "关节跳变 / 接触异常",
+                    "zIndex": 42,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "3e24f697-c966-5e78-b8d6-669035cb15e6",
+                "html": "筛选与处理",
+                "zIndex": 48,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "8ca5446d-c526-5a65-8d8f-f11c3d599033",
+                    "html": "去重 / 无效等待",
+                    "zIndex": 44,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "1a27da78-34f7-5eed-aa8c-58833a2f7bda",
+                    "html": "阶段切分",
+                    "zIndex": 45,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "9f678fda-121d-5e26-b664-318cf2a07b2c",
+                    "html": "重采样 / 有效掩码",
+                    "zIndex": 46,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "9dc17ee6-57fc-53ec-83e9-88c5b5d23f6b",
+                    "html": "任务与场景配比",
+                    "zIndex": 47,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "9b0c9f90-97de-5078-beb9-295cc019099a",
+                "html": "精细标注",
+                "zIndex": 55,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "47d72353-72d6-5981-8a17-0652e0fb6d3e",
+                    "html": "成功 / 部分 / 失败",
+                    "zIndex": 49,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "c9d32e42-272f-56e2-a5aa-773324854988",
+                    "html": "中断 / 未标注",
+                    "zIndex": 50,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "b9c6cdfc-5f4b-5569-aadb-a5cec1453a5e",
+                    "html": "首次 / 重试 / 纠偏成功",
+                    "zIndex": 51,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "7e27993e-8cf9-5072-a2b6-a3a424708a77",
+                    "html": "接近 → 接触 → 操作",
+                    "zIndex": 52,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "3dd0d310-c1ed-52cb-9a06-d6c3df1099e3",
+                    "html": "释放 → 退出",
+                    "zIndex": 53,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "72eb8a70-4a0f-584e-96db-5e322d69d4a7",
+                    "html": "滑移 / 超调 / 误触",
+                    "zIndex": 54,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "6cb82f88-6651-59fb-92e9-5176e041e07a",
+                "html": "纠偏数据",
+                "zIndex": 59,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "5bed6564-0969-52b4-8596-400097ec51f3",
+                    "html": "失误点 / 接管起止",
+                    "zIndex": 56,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "4b63994f-1c2b-50ac-9d7c-b2249f383726",
+                    "html": "策略命令 / 实际执行",
+                    "zIndex": 57,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "d5f0502a-1e4f-56f0-bb91-e1a98e67e384",
+                    "html": "纠正方向 / 恢复结果",
+                    "zIndex": 58,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "aa4e96ec-6dfc-5cea-97dc-4497f39fd66c",
+                "html": "人工复核",
+                "zIndex": 62,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "3e5b4ebc-a4de-55ad-88d6-445f9dece30e",
+                    "html": "图像 / 状态 / 动作联看",
+                    "zIndex": 60,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "9e5a88f6-1a44-51a3-9cdf-67e30404fab8",
+                    "html": "分歧复审 / 规则版本",
+                    "zIndex": 61,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "4ec026eb-3599-59c4-90f2-b0c72270917d",
+                "html": "成功与质量分开判定",
+                "zIndex": 65,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "e6c041a3-6886-5fe9-a676-947f6d44bccc",
+                    "html": "成功缺帧也排除",
+                    "zIndex": 63,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "6605096b-9412-558a-b0a9-f8adaa2b51d9",
+                    "html": "合格失败可保留",
+                    "zIndex": 64,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "layout": {
+              "quadrant": 1,
+              "type": "standard",
+              "direction": [
+                1,
+                0
+              ],
+              "quadrantConstraint": [
+                1
+              ]
+            },
+            "border": {
+              "shape": "capsule",
+              "stroke-width": 2,
+              "fill": "#FAEDF6",
+              "stroke": "transparent"
+            },
+            "treeEdge": {
+              "stroke-width": 2,
+              "stroke": "#E482D4"
+            },
+            "id": "f4cb78c6-eb20-53db-a6b2-dc0f35053b8b",
+            "html": "数据表示与时序",
+            "zIndex": 78,
+            "children": [
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "951fa659-5745-56c4-b217-05004a557473",
+                "html": "统一数据字典",
+                "zIndex": 72,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "0bb426ab-b688-5a4a-babd-da2182415483",
+                    "html": "state：实测反馈",
+                    "zIndex": 67,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "5c2969d7-738a-5f25-8616-dc1aa6031435",
+                    "html": "TF 树 / 相机标定",
+                    "zIndex": 68,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "ebafe685-2d5d-5269-9c44-cf824faa0b1f",
+                    "html": "action：关节 / 末端",
+                    "zIndex": 69,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "e61e440a-d364-5b66-9a0b-114aab92d94b",
+                    "html": "坐标 / 单位 / 生效时间",
+                    "zIndex": 70,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "d16860e1-5235-5f17-9a0f-79c8b504d7e8",
+                    "html": "天创协议：待样例",
+                    "zIndex": 71,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "b9d66e4c-24b0-5307-b224-052c4af1a816",
+                "html": "30Hz 训练落盘",
+                "zIndex": 77,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "52fbecc3-bd67-536d-8ca3-a6ec17f37637",
+                    "html": "保留原生高频",
+                    "zIndex": 73,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "119e4f3f-8df5-57a5-8264-7647cf88ff25",
+                    "html": "图像时间 / 状态索引",
+                    "zIndex": 74,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "c0151f27-7266-554d-a863-dbbd9fe3c2c0",
+                    "html": "观测 → 动作 → 后状态",
+                    "zIndex": 75,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "35f84498-8208-5326-8373-99960fecb5a0",
+                    "html": "不补假帧 / 不跨重置",
+                    "zIndex": 76,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "layout": {
+              "quadrant": 1,
+              "type": "standard",
+              "direction": [
+                1,
+                0
+              ],
+              "quadrantConstraint": [
+                1
+              ]
+            },
+            "border": {
+              "shape": "capsule",
+              "stroke-width": 2,
+              "fill": "#FAEDF6",
+              "stroke": "transparent"
+            },
+            "treeEdge": {
+              "stroke-width": 2,
+              "stroke": "#E482D4"
+            },
+            "id": "1be73414-0586-5bed-a5e4-72a76ef17100",
+            "html": "数据管理与删除",
+            "zIndex": 92,
+            "children": [
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "825d352d-32dc-551e-817e-52122e46c678",
+                "html": "稳定 UID / 数据版本",
+                "zIndex": 79,
+                "children": []
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "ac008e5a-59b9-598c-9458-69fd879b5d77",
+                "html": "回合删除",
+                "zIndex": 84,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "6876a97c-7a1f-5a49-9dde-20cace5faa1b",
+                    "html": "逻辑排除 → 新发布版本",
+                    "zIndex": 80,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "e06c53b1-8c0a-56f6-935e-a9ce4531b1a0",
+                    "html": "LeRobot：视频 / 索引",
+                    "zIndex": 81,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "409dfa44-bc77-57d9-93ea-4b1558f389a4",
+                    "html": "HDF5：通道 / offsets",
+                    "zIndex": 82,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "d0c55924-51da-5b88-ba17-d8eed3ffadac",
+                    "html": "状态 / 动作 / 图像同步",
+                    "zIndex": 83,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "d907f7d6-32c1-5962-8b51-347990db08cb",
+                "html": "单帧删除",
+                "zIndex": 87,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "3f86c38a-9eca-5743-ae7f-dbe4cf668c09",
+                    "html": "标无效或拆子回合",
+                    "zIndex": 85,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "ccbf69cb-43e1-55f9-b661-e59ced2f1117",
+                    "html": "跨缺口不拼转移",
+                    "zIndex": 86,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "fc72fd49-359b-554c-a0b2-921c74d6003e",
+                "html": "物理清理",
+                "zIndex": 90,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "e0497152-759c-57e6-80e7-35349b7f43be",
+                    "html": "引用审计 / 保留期",
+                    "zIndex": 88,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "29b36b1b-d2ba-5e9a-9723-413c098a7224",
+                    "html": "HDF5 重写回收空间",
+                    "zIndex": 89,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "3d6debca-cbcd-5e72-a3f9-5b0710b54b64",
+                "html": "导出后读回校验",
+                "zIndex": 91,
+                "children": []
+              }
+            ]
+          },
+          {
+            "layout": {
+              "quadrant": 1,
+              "type": "standard",
+              "direction": [
+                1,
+                0
+              ],
+              "quadrantConstraint": [
+                1
+              ]
+            },
+            "border": {
+              "shape": "capsule",
+              "stroke-width": 2,
+              "fill": "#FAEDF6",
+              "stroke": "transparent"
+            },
+            "treeEdge": {
+              "stroke-width": 2,
+              "stroke": "#E482D4"
+            },
+            "id": "931fe5d1-2577-5abb-8175-6a8a8e735c90",
+            "html": "统一评测与实验",
+            "zIndex": 106,
+            "children": [
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "4f93d387-3ba4-5efa-9998-3a5ff88e7f52",
+                "html": "电力测评",
+                "zIndex": 96,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "f9d8d57a-34e2-5e9f-84e6-09767de29746",
+                    "html": "参考 RoboDojo 协议",
+                    "zIndex": 93,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "844fcf25-cd54-5878-95f9-a5f69bda8eb3",
+                    "html": "物理成功 / 精度 / 安全",
+                    "zIndex": 94,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "360e4bfb-a4b5-5d1f-a07f-af4073404c22",
+                    "html": "10 测试种子 / 重复试验",
+                    "zIndex": 95,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "30749ad2-5865-5e58-a7ea-f07d821da0ac",
+                "html": "语义泛化",
+                "zIndex": 99,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "c8b24145-3df2-52d5-b340-499dccfe1823",
+                    "html": "同义 / 属性 / 空间关系",
+                    "zIndex": 97,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "3f916bf7-6631-5188-a9f5-290bc00afa59",
+                    "html": "未见指令 / 组合任务",
+                    "zIndex": 98,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "5667e36f-4915-575b-9bb8-062b7d7f09f7",
+                "html": "对比实验",
+                "zIndex": 105,
+                "children": [
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "5e02d322-2a77-5fa9-aff3-03acd56e85d2",
+                    "html": "固定 / 图片背景 / 3D",
+                    "zIndex": 100,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "8dfca0e2-87b5-5ddf-be7c-4fbd732f8746",
+                    "html": "初态扰动 / VR 纠偏",
+                    "zIndex": 101,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "60c3d24d-ff95-51bb-aba7-38e0471a575b",
+                    "html": "筛选规则 / 动作表示消融",
+                    "zIndex": 102,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "bbb893d7-d54e-5903-8c08-0d4f4dc907ac",
+                    "html": "同模型 / 数据量 / 预算",
+                    "zIndex": 103,
+                    "children": []
+                  },
+                  {
+                    "border": {
+                      "shape": "capsule",
+                      "stroke-width": 1,
+                      "fill": "#FFFFFF",
+                      "stroke": "transparent"
+                    },
+                    "id": "61a29fa4-8815-56a8-829c-cf6f1e97d65c",
+                    "html": "成功率 / 恢复率 / 延迟",
+                    "zIndex": 104,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "mode": "edit",
+  "viewportSetting": {
+    "zoom": 1,
+    "tlCanvasPoint": [
+      343.8662109375,
+      -66.06173706054688,
+      1
+    ],
+    "width": 1575,
+    "height": 851
+  },
+  "viewportOption": "adapt",
+  "text": "电力机器人\n数采平台\n采集与规模\n数据目标\n100 项任务\n每项 >10h\n总体 >1000h\n质检后有效时长\n种子分组\n采集 100 / 测试 10\n验证种子独立\n同源回合不跨集合\n并发数采\n沿用现有引擎\n多环境 / 作业队列\n允许慢于实时\n数据入口\n机器人接触 / VR / 纠偏\n机构数据单独标记\n场景与随机化\nGenie / SimScene\nLLM 选资产与布局\n保存方案与实际随机值\n六面图片背景\n工厂图裁剪 / 六面贴图\n机器人置于六面体内\n透视 / 接缝 / 曝光\n近场工位保留 3D\n移动视点检查视差\n光照 / 地面 / 材质\n控件颜色与文字保持\n初态 / 布局变化\n可达 / 碰撞 / 接触复验\n多机器人实时推理\n同一场景同时操作\n各机器人独立闭环\n观测与 action 归属\n共享对象 / 互相遮挡\n渲染适配与改造\n平铺 / 资产共享 / LOD\n帧率 / 推理 / 总延迟\n数据筛选与处理\n自动质检\n字段 / NaN / 单位\n缺帧 / 黑帧 / 冻结\n时间偏差 / 帧号\n关节跳变 / 接触异常\n筛选与处理\n去重 / 无效等待\n阶段切分\n重采样 / 有效掩码\n任务与场景配比\n精细标注\n成功 / 部分 / 失败\n中断 / 未标注\n首次 / 重试 / 纠偏成功\n接近 → 接触 → 操作\n释放 → 退出\n滑移 / 超调 / 误触\n纠偏数据\n失误点 / 接管起止\n策略命令 / 实际执行\n纠正方向 / 恢复结果\n人工复核\n图像 / 状态 / 动作联看\n分歧复审 / 规则版本\n成功与质量分开判定\n成功缺帧也排除\n合格失败可保留\n数据表示与时序\n统一数据字典\nstate：实测反馈\nTF 树 / 相机标定\naction：关节 / 末端\n坐标 / 单位 / 生效时间\n天创协议：待样例\n30Hz 训练落盘\n保留原生高频\n图像时间 / 状态索引\n观测 → 动作 → 后状态\n不补假帧 / 不跨重置\n数据管理与删除\n稳定 UID / 数据版本\n回合删除\n逻辑排除 → 新发布版本\nLeRobot：视频 / 索引\nHDF5：通道 / offsets\n状态 / 动作 / 图像同步\n单帧删除\n标无效或拆子回合\n跨缺口不拼转移\n物理清理\n引用审计 / 保留期\nHDF5 重写回收空间\n导出后读回校验\n统一评测与实验\n电力测评\n参考 RoboDojo 协议\n物理成功 / 精度 / 安全\n10 测试种子 / 重复试验\n语义泛化\n同义 / 属性 / 空间关系\n未见指令 / 组合任务\n对比实验\n固定 / 图片背景 / 3D\n初态扰动 / VR 纠偏\n筛选规则 / 动作表示消融\n同模型 / 数据量 / 预算\n成功率 / 恢复率 / 延迟",
+  "graphicsBBox": {
+    "x": 621.3662109375,
+    "y": 211.7009735107422,
+    "width": 997,
+    "height": 451.77960205078125
+  }
+}

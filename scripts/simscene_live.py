@@ -40,6 +40,7 @@ def inspect(executor):
             children.append({'path': str(prim.GetPath()), 'type': prim.GetTypeName(),
                 'bounds': None if bounds.IsEmpty() else {'min': list(bounds.GetMin()), 'max': list(bounds.GetMax())}})
     return {'stage_id': stage.GetRootLayer().identifier, 'pid': __import__('os').getpid(),
+        'stage_session_id': stage.GetSessionLayer().identifier,
         'playing': executor.world.is_playing(), 'physics_dt': executor.world.get_physics_dt(),
         'meters_per_unit': UsdGeom.GetStageMetersPerUnit(stage), 'up_axis': str(UsdGeom.GetStageUpAxis(stage)),
         'robot_shapes': executor.articulation.num_shapes, 'finite_q': bool(np.isfinite(saved['get_dof_positions']).all()),
@@ -47,22 +48,40 @@ def inspect(executor):
         'mode': 'attached_to_RouteManager', 'simulation_started': False}
 
 
-def _paused(executor, expected_stage):
+def _paused(executor, expected_stage, expected_session=None):
     import omni.usd
     stage = omni.usd.get_context().get_stage()
     if stage.GetRootLayer().identifier != expected_stage:
         raise RuntimeError('场景身份已改变，请重新检查当前场景')
+    if expected_session is not None and stage.GetSessionLayer().identifier != expected_session:
+        raise RuntimeError('场景已重新加载，请重新预览当前会话')
     if executor.world.is_playing() or any(getattr(executor, k, None) is not None for k in ('_motion', '_base_cmd', '_auto_pick')):
         raise RuntimeError('先停止任务并暂停当前场景，才能添加静态覆盖层')
+    collector = getattr(executor, '_human_collection_runner', None)
+    station = getattr(executor, '_l3_station', None)
+    if (getattr(executor, '_workcell_human_executing', False) or
+            (collector is not None and collector.recorder is not None) or
+            (station is not None and (getattr(station, '_robot_busy', False) or
+                                     getattr(station, 'queue', None) or station._approach_busy()))):
+        raise RuntimeError('当前动作或采集尚未结束')
     return stage
 
 
-def attach(executor, scene_id, source, expected_stage, output):
+def _activate_for_collection(executor):
+    from scripts.genie_runtime import restore
+    restore(executor)
+    options = dict(getattr(executor, '_genie_ui_settings', {}))
+    options['background_source'] = 'simscene'
+    executor._genie_ui_settings = options
+
+
+def attach(executor, scene_id, source, expected_stage, output, expected_session=None,
+           metadata=None, activate_for_collection=False):
     import hashlib
     import numpy as np
     import omni.usd
     from pxr import Usd, Sdf, UsdGeom, UsdPhysics, UsdLux
-    stage = _paused(executor, expected_stage)
+    stage = _paused(executor, expected_stage, expected_session)
     before = _checkpoint(executor)
     source = Path(source).resolve()
     imported = Usd.Stage.Open(str(source))
@@ -83,6 +102,8 @@ def attach(executor, scene_id, source, expected_stage, output):
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
     if scene_id in owned:
         if owned[scene_id]['source_sha256'] == digest:
+            if activate_for_collection:
+                _activate_for_collection(executor)
             return {'replayed': True, **owned[scene_id], 'state_preserved': _verify(executor, before)}
         raise RuntimeError('同名覆盖层已存在；请使用新的scene_id，不能原位覆盖现有资产')
     # 使用当前真实96形状的世界包络做保守布局检查，另保护整个人物巡检NavMesh范围。
@@ -110,12 +131,20 @@ def attach(executor, scene_id, source, expected_stage, output):
         raise RuntimeError('目标命名空间已有对象，不能覆盖')
     layer = Sdf.Layer.CreateAnonymous('SimScene_' + scene_id + '.usda')
     stage.GetSessionLayer().subLayerPaths.append(layer.identifier)
-    record = {'namespace': namespace, 'layer': layer.identifier, 'source': str(source), 'source_sha256': digest}
+    record = {'namespace': namespace, 'layer': layer.identifier, 'source': str(source), 'source_sha256': digest,
+              'stage_session': stage.GetSessionLayer().identifier, 'metadata': metadata or {}}
+    if metadata and metadata.get('object_specs'):
+        record['randomization_targets'] = [
+            {'object_id': name, 'namespace': namespace + '/' + name.replace('-', '_')}
+            for name in metadata['object_specs']]
     executor._simscene_attached = {**owned, scene_id: record}
     try:
         with Usd.EditContext(stage, layer):
             UsdGeom.Xform.Define(stage, namespace).GetPrim().GetReferences().AddReference(str(source))
         checks = _verify(executor, before)
+        if activate_for_collection:
+            # 当前控制台选择 SimScene 后，收起同一批物体的 Genie 直接背景，避免重复显示。
+            _activate_for_collection(executor)
     except Exception:
         # 只撤销本轮层；不自动重建物理、恢复运动或操作已有资产。
         layers = list(stage.GetSessionLayer().subLayerPaths)
@@ -129,14 +158,26 @@ def attach(executor, scene_id, source, expected_stage, output):
             'physics_added': False, 'camera_added': False, **record}
 
 
-def remove(executor, scene_id, expected_stage):
+def remove(executor, scene_id, expected_stage, expected_session=None):
     import logging
-    stage = _paused(executor, expected_stage)
+    from pxr import Usd
+    stage = _paused(executor, expected_stage, expected_session)
     before = _checkpoint(executor)
     owned = getattr(executor, '_simscene_attached', {})
     if scene_id not in owned:
         raise RuntimeError('只允许移除本入口记录的覆盖层')
     record = owned[scene_id]
+    randomized = getattr(executor, '_collection_simscene_randomization', None)
+    if randomized and randomized['stage'] == stage.GetRootLayer().identifier:
+        with Usd.EditContext(stage, randomized['layer']):
+            stage.RemovePrim(record['namespace'])
+        randomized['baselines'] = {key: value for key, value in randomized['baselines'].items()
+            if not (value['namespace'] == record['namespace'] or
+                    value['namespace'].startswith(record['namespace'] + '/'))}
+        randomized['last_episode'] = None
+    genie = getattr(executor, '_genie_integration', None)
+    if genie and (genie.get('last_episode') or {}).get('background_source') == 'simscene':
+        genie['last_episode'] = None
     layers = list(stage.GetSessionLayer().subLayerPaths)
     layers.remove(record['layer'])
     stage.GetSessionLayer().subLayerPaths = layers
@@ -148,11 +189,46 @@ def remove(executor, scene_id, expected_stage):
     acknowledge_rebuilt_view(executor, logging.getLogger(__name__))
     checks = _verify(executor, before)
     executor._simscene_attached = {k: v for k, v in owned.items() if k != scene_id}
+    if not executor._simscene_attached:
+        options = dict(getattr(executor, '_genie_ui_settings', {}))
+        if options.get('background_source') == 'simscene':
+            options['layout'] = False
+        executor._genie_ui_settings = options
     return {'removed': scene_id, 'state_preserved': checks, 'reset': False}
+
+
+def episode_metadata(executor):
+    """采集前读取 SimScene 版本、来源及实际世界变换。"""
+    import numpy as np
+    import hashlib
+    import omni.usd
+    from pxr import UsdGeom
+    stage = omni.usd.get_context().get_stage()
+    transforms = UsdGeom.XformCache()
+    rows = []
+    for scene_id, item in sorted(getattr(executor, '_simscene_attached', {}).items()):
+        prim = stage.GetPrimAtPath(item['namespace'])
+        if not prim or item.get('stage_session', stage.GetSessionLayer().identifier) != stage.GetSessionLayer().identifier:
+            continue
+        source = Path(item['source'])
+        if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != item['source_sha256']:
+            raise RuntimeError('SimScene 已附着背景源文件已变化，采集未启动：' + scene_id)
+        targets = item.get('randomization_targets') or [{'object_id': None, 'namespace': item['namespace']}]
+        rows.append({'scene_id': scene_id, 'namespace': item['namespace'], 'source': item['source'],
+            'source_sha256': item['source_sha256'], 'metadata': item.get('metadata', {}),
+            'objects': [{'object_id': target['object_id'], 'path': target['namespace'],
+                         'world_matrix': np.asarray(transforms.GetLocalToWorldTransform(
+                             stage.GetPrimAtPath(target['namespace']))).tolist()} for target in targets]})
+    return {'schema_version': 'simscene_episode_v1', 'stage': stage.GetRootLayer().identifier,
+            'scenes': rows, 'physics_added': False,
+            'matrix_convention': 'USD/Gf 行向量：p_world = p_local @ world_matrix；最后一行为平移'}
 
 
 def dispatch(executor, operation, arguments):
     functions = {'inspect': inspect, 'attach': attach, 'remove': remove}
+    if operation == 'preview_genie':
+        from scripts.genie_runtime import preview_attachment
+        return preview_attachment(executor, **arguments)
     if operation not in functions:
         raise ValueError('未知附着操作')
     return functions[operation](executor, **arguments)

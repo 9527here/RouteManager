@@ -174,6 +174,10 @@ def main():
     #     ss.EXECUTOR.set_gripper_position(side="right", position=500)
     standalone_server.EXECUTOR = executor
 
+    # 只构建窗口；动作通过已有HTTP主线程队列执行，避免界面回调重入物理。
+    from scripts.workcell_autostart import install_workcell_ui
+    install_workcell_ui(executor, headless)
+
     # 3. 可选：从 config.json 加载 action 默认参数
     config_path = os.path.join(os.path.dirname(__file__), "config.json")
     if os.path.exists(config_path):

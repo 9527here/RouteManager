@@ -31,6 +31,15 @@ def _joint_frame(position, quaternion):
     return _matrix(list(position), [*quaternion.GetImaginary(), quaternion.GetReal()]).tolist()
 
 
+def relative_motion_distance_bound(reference_distance,reference_points,current_points,numerical_margin):
+    """凸集有符号距离是支撑函数间隔的最大值；Hausdorff位移给出严格下界。
+
+    形状B作为坐标系，所以共同刚体运动相消。形状A包络角点的最大位移
+    上界覆盖其所有凸包点；接触穿深也不能比这个下界更差。
+    """
+    return reference_distance-np.linalg.norm(current_points-reference_points,axis=-1).max(axis=-1)-numerical_margin
+
+
 def capture_scene(executor, directory, visual_envelopes=('/World/Cabinet/CabinetBody/CabinetBody',)):
     """读取当前全部 CollisionAPI（含不可见形状），仅写诊断文件，不导出或编辑 USD。"""
     import omni.usd
@@ -43,7 +52,8 @@ def capture_scene(executor, directory, visual_envelopes=('/World/Cabinet/Cabinet
     robot = executor.articulation
     if robot is None:
         raise RuntimeError('机器人尚未加载')
-    iface = omni.physx.get_physx_interface()
+    iface = getattr(executor,'_physics_interface',None)
+    if iface is None:iface = omni.physx.get_physx_interface()
     values = np.asarray(robot._physics_view.get_link_transforms())[0]
     poses = {path: _matrix(v[:3], v[3:]).tolist()
              for path, v in zip(robot._physics_view.link_paths[0], values)}
@@ -63,6 +73,11 @@ def capture_scene(executor, directory, visual_envelopes=('/World/Cabinet/Cabinet
     arrays = {}
     collision_paths = []
     prims = list(Usd.PrimRange.Stage(stage, Usd.TraverseInstanceProxies()))
+    scope=getattr(executor,'_lab_environment_scope',None)
+    if scope is not None:
+        scope.check()
+        prims=[p for p in prims if scope.contains(str(p.GetPath()))]
+        data['isolation_scope']=scope.prefix
     for prim in prims:
         if not prim.IsActive():
             continue
@@ -189,6 +204,7 @@ class ValveSafety(ArmTransitSafety):
         self.directory = Path(directory)
         if executor is not None:
             self.capture_counts = capture_scene(executor, self.directory, visual_envelopes)
+        policy_path = policy_path or getattr(executor,'_valve_safety_policy_path',None)
         policy_path = Path(policy_path) if policy_path else Path(__file__).resolve().parents[1] / 'assets/robot_safety/policy.json'
         self.policy = json.loads(policy_path.read_text()) if policy_path.exists() else {}
         source = json.loads((self.directory / 'snapshot.json').read_text())
@@ -223,7 +239,8 @@ class ValveSafety(ArmTransitSafety):
             import omni.usd
             import omni.physx
             self.stage = omni.usd.get_context().get_stage()
-            self._physics_iface = omni.physx.get_physx_interface()
+            self._physics_iface = getattr(executor,'_physics_interface',None)
+            if self._physics_iface is None:self._physics_iface = omni.physx.get_physx_interface()
         self.q = self.model.q0.copy()
         self.poses = dict(self.model.poses0)
         self.last_report = None
@@ -263,6 +280,10 @@ class ValveSafety(ArmTransitSafety):
         paths = {str(p.GetPath()) for p in Usd.PrimRange.Stage(self.stage, Usd.TraverseInstanceProxies())
                  if p.IsActive() and p.HasAPI(UsdPhysics.CollisionAPI)
                  and p.GetAttribute('physics:collisionEnabled').Get() is not False}
+        scope=getattr(self.executor,'_lab_environment_scope',None)
+        if scope is not None:
+            scope.check()
+            paths={p for p in paths if scope.contains(p)}
         if paths != set(self.model.data['collision_paths']):
             raise RuntimeError('碰撞体清单已改变，必须重新采样，不能使用旧保护')
         poses = dict(self.model.poses0)
@@ -496,26 +517,66 @@ class ValveSafety(ArmTransitSafety):
         violations = []
         existing_invariant = []
         calls, distance_cache_hits = 0, 0
+        bound_hits=0;motion_bounds=None
+        relative_hits=0;relative_bounds=None;relative_points=None
+        numerical_margin=0.
+        if getattr(self,'allow_certified_motion_bounds',False) or getattr(self,'allow_certified_sweep_bounds',False):
+            numerical_margin=4*max(float(self.model.request.gjk_tolerance),float(self.model.request.epa_tolerance))
+        # GPU实测微振使字节级缓存失效。仅用严格的Hausdorff运动下界证明正净空；
+        # 接触、工具专用净空和穿透仍每次精确测距，不能四舍五入实际位姿。
+        if measured and getattr(self,'allow_certified_motion_bounds',False):
+            count=len(self._original_pairs)
+            if not hasattr(self,'_motion_distance_cache'):
+                self._motion_distance_cache=(np.full(count,np.nan),np.zeros((count,8,3)),np.zeros((count,8,3)))
+            distances,corner_a,corner_b=self._motion_distance_cache
+            motion=np.linalg.norm(corners_world[i]-corner_a,axis=2).max(1)+np.linalg.norm(corners_world[j]-corner_b,axis=2).max(1)
+            motion_bounds=distances-motion-numerical_margin
+        if _robot_fk_poses and getattr(self,'allow_certified_sweep_bounds',False):
+            if not hasattr(self,'_relative_sweep_cache'):
+                self._relative_sweep_cache=(np.full(len(i),np.nan),np.zeros((len(i),8,3)))
+            reference_distance,reference_points=self._relative_sweep_cache
+            relative_points=np.einsum('pvc,pcd->pvd',corners_world[i]-matrices[j,None,:3,3],matrices[j,:3,:3])
+            relative_bounds=relative_motion_distance_bound(reference_distance,reference_points,relative_points,numerical_margin)
 
         def inspect(index, kind, margin):
-            nonlocal calls, distance_cache_hits
+            nonlocal calls, distance_cache_hits,bound_hits,relative_hits
             ia, ib, a, b, ba, bb, pair, _, _ = self._pair_records[index]
             # 必须是本次运行的不变几何、当前完整世界矩阵逐字节相同，才复用精确距离。
             key = (matrices[ia].tobytes(), matrices[ib].tobytes(), id(a['geometry']), id(b['geometry']))
             if _robot_fk_poses and kind == 'self' and index in self._relative_pair_indices:
                 key = ('relative_fk',full[self._relative_pair_indices[index]].tobytes(),id(a['geometry']),id(b['geometry']))
             cached = distance_cache.get(index) if reader is not None else None
+            certified=False
             if cached is not None and cached[0] == key:
                 distance = cached[1];distance_cache_hits += 1
+            elif (relative_bounds is not None and relative_bounds[index]>margin
+                    and a['approximation']!='none' and b['approximation']!='none'):
+                distance=float(relative_bounds[index]);relative_hits+=1;certified=True
+                total=getattr(self,'relative_certificate_count',0)+1;self.relative_certificate_count=total
+                # 独立稀疏影子测距覆盖各阶段；一旦下界证书不成立即拒绝整个批次。
+                if total%64==0:
+                    result=coal.DistanceResult()
+                    exact=float(coal.distance(a['geometry'],transform(ia),b['geometry'],transform(ib),self.model.request,result))
+                    calls+=1;self.certificate_shadow_count=getattr(self,'certificate_shadow_count',0)+1
+                    if distance>exact+numerical_margin or exact<margin:
+                        raise RuntimeError('凸几何相对运动下界未通过独立精确测距')
+            elif (motion_bounds is not None and kind!='intentional_contact' and index not in override_indices
+                    and motion_bounds[index]>margin):
+                distance=float(motion_bounds[index]);bound_hits+=1;certified=True
             else:
                 result = coal.DistanceResult()
                 distance = float(coal.distance(a['geometry'], transform(ia), b['geometry'], transform(ib), self.model.request, result))
                 calls += 1
                 if reader is not None:distance_cache[index] = (key, distance)
+                if motion_bounds is not None:
+                    distances[index]=distance;corner_a[index]=corners_world[ia];corner_b[index]=corners_world[ib]
+            if relative_bounds is not None and not certified:
+                reference_distance[index]=distance;reference_points[index]=relative_points[index]
             if not math.isfinite(distance):
                 raise RuntimeError('精确碰撞距离无效：' + a['path'])
             row = {'distance_m': distance, 'required_margin_m': margin, 'shape_a': a['path'], 'shape_b': b['path'],
                    'body_a': ba, 'body_b': bb, 'self': kind == 'self', 'kind': kind}
+            if certified:row['distance_is_certified_lower_bound']=True
             best = nearest[kind]
             if best is None or distance < best['distance_m']:
                 nearest[kind] = row
@@ -530,7 +591,7 @@ class ValveSafety(ArmTransitSafety):
                     violations.append(row)
             return row
 
-        # 显式工具净空每次都给出精确测距；许可仅是正净空buffer，绝非穿透豁免。
+        # 实测工具净空仍精确测距；预测扫掠可用同一凸几何的保守下界，不能扩大许可。
         override_measurements = []
         for record in override_records:
             rows = [inspect(index, 'environment', record['margin_m']) for index in record['indices']]
@@ -597,6 +658,8 @@ class ValveSafety(ArmTransitSafety):
                   'minimum_self_clearance_m': nearest['self']['distance_m'] if nearest['self'] else None,
                   'nearest': nearest, 'violations': sorted(violations, key=lambda h: (h['distance_m'] is not None, h['distance_m'] or 0.)),
                   'coal_distance_calls': calls, 'exact_pose_distance_cache_hits': distance_cache_hits,
+                  'certified_motion_distance_bound_hits':bound_hits,
+                  'certified_relative_sweep_distance_bound_hits':relative_hits,
                   'coverage': self.capture_counts, 'fk_error': self.fk_error,
                   'capture_time': self.model.data.get('capture_time'), 'actual_physics_pose': measured,
                   'explicit_ground_support_pairs': self.ground_support_pairs,

@@ -23,7 +23,7 @@ class NavigationBlocked(RuntimeError):
 class NavigationGeometry:
     """由实际碰撞几何生成平面包络，保留各形状高度，避免将桌板当作地面墙。"""
     def __init__(self, executor, stage, pose):
-        from pxr import Usd, UsdGeom, UsdPhysics, Gf
+        from pxr import Usd, UsdGeom, UsdPhysics, PhysxSchema, Gf
         from scipy.spatial.transform import Rotation
         table = executor._link_pose_table()
         cache = UsdGeom.XformCache()
@@ -34,6 +34,7 @@ class NavigationGeometry:
         for prim in Usd.PrimRange(stage.GetPseudoRoot(), Usd.TraverseInstanceProxies()):
             if not prim.HasAPI(UsdPhysics.CollisionAPI) or prim.GetAttribute('physics:collisionEnabled').Get() is False:
                 continue
+            if prim.HasAPI(PhysxSchema.PhysxTriggerAPI):continue
             path = str(prim.GetPath())
             if path.startswith('/humanoid/'):
                 expected_robot_shapes += 1
@@ -250,7 +251,7 @@ class AssetApproach:
 
     @property
     def busy(self):
-        return self.state['phase'] in ('preparing', 'moving', 'aligning', 'settling', 'recovering_stop')
+        return self.state['phase'] in ('checking_position', 'preparing', 'moving', 'aligning', 'settling', 'recovering_stop')
 
     def pose(self):
         robot = self.executor.articulation
@@ -305,13 +306,80 @@ class AssetApproach:
         facing=math.atan2(forward[1],forward[0])
         return np.r_[position[:2]+offset[:2], wrap(facing)], position
 
-    def at_target(self, asset_id, source='l3'):
-        if self.state['phase'] != 'arrived' or self.state.get('asset_id') != asset_id or self.state.get('source') != source:
-            return False
-        pose, _ = self.pose()
+    def observe_stationary(self):
+        """独立于任务历史采当前物理位置，闲置时也积累停稳证据。"""
+        from swerve_base import BaseSettlingWindow, STEERING_JOINTS, WHEEL_JOINTS
+        now = float(self.executor.world.current_time)
+        if not hasattr(self, '_position_window'):
+            self._position_window = BaseSettlingWindow()
+            self._position_observed_time = float('-inf')
+            self._position_stationary = {'settled': False}
+        if now < self._position_observed_time or now-self._position_observed_time >= .025-1e-9:
+            pose, _ = self.pose()
+            robot = self.executor.articulation
+            names = list(robot.dof_names)
+            q = np.asarray(robot.get_joint_positions()).reshape(-1)
+            self._position_stationary = self._position_window.update(now, pose,
+                q[[names.index(n) for n in STEERING_JOINTS]], q[[names.index(n) for n in WHEEL_JOINTS]])
+            self._position_observed_time = now
+        return dict(self._position_stationary)
+
+    def _position_geometry(self, asset_id, source):
+        pose, vertical = self.pose()
         goal, _ = self.target(asset_id, source)
-        return bool(np.linalg.norm(pose[:2]-goal[:2]) < .025
-                    and abs(wrap(getattr(self,'chest_yaw',pose[2])-goal[2])) < math.radians(self.profile['navigation_yaw_tolerance_deg']))
+        finite = bool(np.isfinite(np.r_[pose, vertical, goal]).all())
+        distance = float(np.linalg.norm(pose[:2]-goal[:2]))
+        facing = abs(wrap(getattr(self, 'chest_yaw', pose[2])-goal[2]))
+        # 这是可复用操作位的参考范围，不是要求底盘精确回到同一个示教坐标。
+        tolerance = float(self.profile.get('operation_reuse_xy_tolerance_m', .05))
+        suitable = (finite and distance <= tolerance
+            and facing <= math.radians(self.profile.get('operation_reuse_yaw_tolerance_deg', 3.))
+            and max(abs(vertical[1:])) <= math.radians(self.profile['translation_tilt_limit_deg']))
+        return {'geometry_suitable': bool(suitable), 'position_error_m': distance,
+                'position_tolerance_m': tolerance, 'facing_error_deg': math.degrees(facing),
+                'facing_tolerance_deg': self.profile.get('operation_reuse_yaw_tolerance_deg', 3.),
+                'pose': pose.tolist(), 'goal': goal.tolist(), 'calibrated_to_user_hardware': False}
+
+    def at_target(self, asset_id, source='l3'):
+        # 不依赖上次任务的arrived或asset_id；每次从当前物理反馈重新判断。
+        report = self._position_geometry(asset_id, source)
+        report['stationary'] = self.observe_stationary()
+        report['base_command_idle'] = self.executor._base_cmd is None
+        report['navigation_busy'] = self.busy and self.state['phase'] != 'checking_position'
+        report['fixed_base'] = bool(self.executor.articulation._physics_view.shared_metatype.fixed_base)
+        report['suitable'] = False
+        self.current_position_report = report
+        if (not report['geometry_suitable'] or not report['stationary']['settled']
+                or not report['base_command_idle'] or report['navigation_busy'] or report['fixed_base']):
+            return False
+        safety = getattr(self.executor, '_arm_transit_safety', None)
+        if safety is None:
+            safety = self._safety_module().ArmTransitSafety(self.executor)
+            self.executor._arm_transit_safety = safety
+        hands = safety.check(min_clearance_m=self.profile['hand_clearance_m'])
+        from navigation_narrowphase import NavigationNarrowphase
+        if getattr(self, '_position_safety', None) is not safety:
+            self._position_narrow = NavigationNarrowphase(self.executor, safety)
+            self._position_safety = safety
+        self._position_narrow.refresh(snapshot=(safety.q, safety.poses))
+        body = self._position_narrow.check(np.asarray(report['pose']), .012, nearest=True)
+        report.update(hand_clearance=hands, whole_body_clearance=body,
+                      suitable=bool(hands['safe'] and body['safe']))
+        return report['suitable']
+
+    def accept_current_position(self, asset_id, source='l3'):
+        report = self.current_position_report
+        self.goal = np.asarray(report['goal'], dtype=float)
+        self.operation_yaw = float(self.goal[2])
+        self.prep_segment = None
+        self.elapsed = 0.
+        self.started_wall = time.monotonic()
+        self.state = {'phase': 'arrived', 'asset_id': asset_id, 'source': source,
+            'message': '当前位置适合操作，已验证停稳与净空，保留底盘和轮向',
+            'position_check': report, 'reused_current_position': True, 'stationary_verified': True,
+            'actual_pose': report['pose'], 'goal_pose': report['goal'],
+            'operation_yaw_rad': report['goal'][2], 'facing_error_deg': report['facing_error_deg']}
+        return dict(self.state)
 
     def _axis_targets(self,axis):
         model=self.executor._get_swerve_model()
@@ -331,15 +399,23 @@ class AssetApproach:
     def transit_route(self,start,goal):
         R=rotation(start[2]);delta=R.T@(goal[:2]-start[:2]);options=[]
         initial=self.narrow.q[self.narrow.steer_indices]
-        steering_checks={}
+        steering_checks={};candidates=[]
         for first_axis in (0,1):
             mid=start.copy();vector=np.zeros(2);vector[first_axis]=delta[first_axis]
             mid[:2]+=R@vector
-            chain=[start,mid,goal];axes=[first_axis,1-first_axis]
-            filtered=[(point,axis,previous) for point,axis,previous in zip([mid,goal],axes,chain)
-                      if np.linalg.norm(point[:2]-previous[:2])>.008]
-            previous=start;steering=initial;valid=True;points=[];chosen_axes=[];proofs=[];turn_time=0.
-            for point,axis,_ in filtered:
+            candidates.append(([mid,goal],[first_axis,1-first_axis],'axis_'+str(first_axis)+'_first'))
+        # 长距离侧向通行先离开柜侧，再沿中央通道行驶；所有新增边仍逐一检查真实包络/转舵。
+        if abs(delta[1])>1. and abs(R[0,0])>.5:
+            for corridor_x in (0., -.8, .8, 1.2):
+                distance=(corridor_x-start[0])/R[0,0]
+                near=start.copy();near[:2]+=R@np.array([distance,0.])
+                far=start.copy();far[:2]+=R@np.array([distance,delta[1]])
+                candidates.append(([near,far,goal],[0,1,0],'central_aisle'))
+        for route,axes,kind in candidates:
+            previous=start;steering=initial;valid=True;points=[];chosen_axes=[];proofs=[];turn_time=0.;outside_lateral=0.
+            for point,axis in zip(route,axes):
+                length=float(np.linalg.norm(point[:2]-previous[:2]))
+                if length<=.008:continue
                 target=self._axis_targets(axis)
                 if not self.geometry.edge(previous,point,steering=target):valid=False;break
                 key=(previous.tobytes(),axis,np.asarray(steering).tobytes())
@@ -350,16 +426,20 @@ class AssetApproach:
                 rate=min(self.profile['steering_trajectory_speed_rad_s'],
                          min(m.steering_max_velocity_rad_s for m in self.executor._get_swerve_model().modules))
                 turn_time+=1.5*float(np.max(abs(target-steering)))/rate
+                if axis==1 and max(abs(previous[0]),abs(point[0]))>1.2:
+                    outside_lateral+=length
                 points.append(point);chosen_axes.append(axis);proofs.append(proof)
                 previous=point;steering=target
             if valid:
                 if not points:points,chosen_axes=[goal],[0]
                 points[-1]=goal.copy()
                 length=sum(np.linalg.norm(b[:2]-a[:2]) for a,b in zip([start]+points,points))
-                options.append((length/self.profile['max_linear_speed_m_s']+turn_time,points,chosen_axes,proofs))
+                penalty=3*outside_lateral/self.profile['max_linear_speed_m_s'] if abs(delta[1])>1. else 0.
+                options.append((length/self.profile['max_linear_speed_m_s']+turn_time+penalty,points,chosen_axes,proofs,kind))
         if not options:raise NavigationBlocked('当前轮位不能安全转舵或固定朝向通道受阻')
-        _,points,axes,proofs=min(options,key=lambda x:x[0])
-        self.state['planned_steering_checks']=proofs
+        _,points,axes,proofs,kind=min(options,key=lambda x:(round(x[0],6),len(x[1])))
+        self.state.update(planned_steering_checks=proofs,route_kind=kind,
+            route_policy='prefer_central_aisle_for_long_lateral_legs')
         return points,axes
 
     def _plan_safe_exit(self,start,goal):
@@ -409,7 +489,19 @@ class AssetApproach:
                 return [exit_pose]+points,[axis]+axes
         raise RuntimeError('已复核真实几何，但没有不碰脚座的保轮向退离路径')
 
+    def _split_navigation_legs(self,start):
+        if self.state['source']=='manual':return
+        maximum=float(self.profile.get('navigation_checkpoint_spacing_m',.8))
+        points=[];axes=[];previous=start
+        for goal,axis in zip(self.waypoints,self.waypoint_axes):
+            count=max(1,int(math.ceil(np.linalg.norm(goal[:2]-previous[:2])/maximum)))
+            for i in range(1,count+1):
+                points.append(previous+(goal-previous)*(i/count));axes.append(axis)
+            previous=goal
+        self.waypoints,self.waypoint_axes=points,axes
+
     def _reset_route(self,start):
+        self._split_navigation_legs(start)
         self.index=0;self.verified_leg=-1
         self.current_leg_steering=None
         self.position_reached=False;self.heading_reached=True
@@ -608,6 +700,18 @@ class AssetApproach:
         self.state['preparation_start_pose']=self.prep_base_pose.tolist()
         self.state['stow_reference']='当前六轴FK/几何验证的运输姿态；非零位复位'
         try:
+            if self.executor.articulation._physics_view.shared_metatype.fixed_base:
+                raise RuntimeError('当前底盘仍在固定台架上，请先进入行走场景')
+            if (source != 'manual' and self.executor._base_cmd is None
+                    and self._position_geometry(asset_id, source)['geometry_suitable']):
+                self.state['phase'] = 'checking_position'
+                if self.at_target(asset_id, source):
+                    return self.accept_current_position(asset_id, source)
+                self.state.update(phase='checking_position',
+                    message='当前位置接近操作位，先验证实际停稳与净空；尚未移动底盘')
+                if not self.executor.world.is_playing():
+                    self.executor.world.play()
+                return dict(self.state)
             self.executor._base_cfg.update(steering_preposition_rate_rad_s=self.profile['steering_trajectory_speed_rad_s'],
                 cardinal_acceleration_m_s2=self.profile['max_linear_acceleration_m_s2'],
                 max_yaw_acceleration_rad_s2=self.profile.get('max_yaw_acceleration_rad_s2',.35))
@@ -625,11 +729,19 @@ class AssetApproach:
             if not self.last_safety['safe']:
                 raise RuntimeError('当前手/臂环境净空不足，保持停止：'+str(self.last_safety['violations'][:1]))
             self.last_report_wall=0.
-        except Exception as error:self._finish('failed','运输准备中止：'+str(error))
+            if not self.executor.world.is_playing():
+                # GUI默认暂停；成功请求负责启动物理回调，失败请求不播放场景。
+                self.executor.world.play()
+        except Exception as error:
+            import traceback
+            self.state.update(error_type=type(error).__name__,error_traceback=traceback.format_exc())
+            detail=str(error) or '安全模型初始化失败，请查看诊断记录（'+type(error).__name__+'）'
+            self._finish('failed','运输准备中止：'+detail)
         return dict(self.state)
 
     def _finish(self,phase,message):
-        try:self.executor.set_base_velocity(0.,0.,vy=0.)
+        try:
+            if self.executor._base_cmd is not None:self.executor.set_base_velocity(0.,0.,vy=0.)
         except Exception:pass
         if getattr(self,'prep_segment',None):
             try:
@@ -738,6 +850,23 @@ class AssetApproach:
 
     def step(self,dt):
         if not self.busy:return
+        if self.state['phase'] == 'checking_position':
+            self.elapsed += dt
+            name, source = self.state['asset_id'], self.state['source']
+            try:
+                if self.at_target(name, source):
+                    self.accept_current_position(name, source)
+                elif self.current_position_report.get('hand_clearance', {}).get('safe') is False or self.current_position_report.get('whole_body_clearance', {}).get('safe') is False:
+                    self._finish('failed', '当前位置净空不足，保持停止，操作未执行')
+                elif self.elapsed > 1.:
+                    self.state['phase'] = 'idle'
+                    # 仅缺少采样不会直接走位；确实不稳或已偏离时才进入常规准备。
+                    self.request(name, source)
+                    if self.state['phase'] == 'checking_position':
+                        self._finish('failed', '底盘尚未停稳，保持停止，请检查反馈')
+            except Exception as error:
+                self._finish('failed', '当前位置检查失败：'+str(error))
+            return
         self.elapsed+=dt;self.command_time+=dt;self.report_time+=dt;self.monitor_time+=dt
         try:
             if self.monitor_time>=.08:
@@ -800,6 +929,11 @@ class AssetApproach:
                         self._begin_alignment(pose)
                         return
                 if not final:
+                    if (self.state['source']!='manual' and self.operation_yaw is not None
+                            and abs(wrap(pose[2]-self.operation_yaw))>math.radians(self.profile.get('navigation_heading_checkpoint_deg',1.))):
+                        self.state['heading_checkpoints']=self.state.get('heading_checkpoints',0)+1
+                        self._begin_alignment(pose)
+                        return
                     self.index+=1;self.segment_start=pose.copy();self.command_time=1.;return
                 if self.operation_yaw is not None and abs(wrap(pose[2]-self.operation_yaw))>math.radians(self.profile['navigation_yaw_tolerance_deg']):
                     self._begin_alignment(pose);return

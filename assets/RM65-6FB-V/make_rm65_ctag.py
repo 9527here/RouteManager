@@ -142,8 +142,8 @@ def build(absolute: bool):
         root.append(link)
 
     # 挂装: link_6 -> ctag_base_link。位置零偏，姿态按 MOUNT_RPY。
-    # 绕 **Z** 转就是绕工具轴自转（link_6 的 +z 即夹爪朝外方向）——法兰上
-    # 4 个螺丝孔本来就是 90° 一档，真机也这么调。
+    # 绕Z为工具轴自转；这是仿真安装角，真机可用角度取决于配套法兰及定位销。
+    # RM65末端为PCD49上的6个M4孔，不能按“四孔、90度一档”推断实物可装。
     mount = ET.SubElement(root, "joint")
     mount.set("name", "link_6_to_ctag_joint")
     mount.set("type", "fixed")

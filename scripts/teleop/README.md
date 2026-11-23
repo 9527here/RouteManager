@@ -1,105 +1,42 @@
-# Pico 4 Ultra VR 遥操作（Isaac Teleop × RouteManager）
+# VR 双手示教（Isaac Sim 6.2）
 
-VR 头显（Pico 4 Ultra，Pico 4 同流程）→ 本仿真（humanoid_upper_body_v3），无真机。
+适用：当前 RM65 六轴双臂、CTAG2F120 夹爪和 PICO / XRoboToolkit。PC Service 与独立 `xr-robotics` Python 读取手柄；现有 RouteManager 6.2 主线程用实际关节反馈、数值雅可比和全机器人碰撞检查生成目标。输入线程不访问物理，未接管的关节不被写零。
 
-```
-┌──────────────┐  WebXR/CloudXR   ┌─────────────────────────────────────┐
-│   Pico 4     │ ◄─────────────► │  RouteManager (main.py, 进程内)      │
-│  浏览器客户端 │   控制器位姿/扳机  │  isaac_teleop.VRTeleopManager        │
-└──────────────┘   流视频(机器人视角) │   TeleopSession(isaaccapture 1.6)    │
-                                    │   → 关节目标 → articulation (50Hz)   │
-                                    └─────────────────────────────────────┘
-```
+## 开始使用
 
-## 1. 安装（一次性）
+1. 启动 `/opt/apps/roboticsservice/runService.sh`。头显与电脑网络可达，在头显 XRoboToolkit 中选择该电脑，开启 Head / Controller Tracking 与 Data & Control / Send。
+2. 启动 RouteManager，准备对应机器人场景。在工作站点击 **VR 双手示教**，再点 **连接手柄输入**。输入收包增长不等于头显已就绪，必须看到新鲜源位姿与有效手柄。
+3. 默认接触范围为自由空间。需要操作机构时先选择已识别的阀门手轮或柜体控件；只允许指垫与该刚体的有界接触，其他身体碰撞仍受保护。面向希望作为机器人前方的方向，松开两个侧握，点击 **对齐朝向并接管**。按住某侧侧握，该侧机械臂跟随；松开保持当前位置，重新握紧从当前姿态继续。更换接触范围或重新对齐前先暂停示教。
+4. 侧握接管期间，食指扳机相对调节夹爪开口，使用项目现有非线性开口标定和软件 mimic。接合时不突然全开或全闭。转动手柄控制腕部相对姿态。
+5. **B键**停止接管；面板的 **停止接管并暂停** 同时暂停仿真。失联/冻结、位姿跳变、碰撞或不可达会保持当前接管侧位置，需重新接管，不自动续动。
+
+当前入口控制双臂和夹爪；底盘走位沿用工作站。四轮八驱仍由 `set_base_velocity` 专管。升降、躯干、颈部及相机转台维持原控制目标。自动动作、旧 UDP 关节源及 CloudXR 不可与新示教同时接管。
+
+## 依赖与接口
+
+仿真固定使用 `/home/jy/micromamba/envs/isaacsim6.0/bin/python`（实际6.2）。原脚本入口 `setup_isaacteleop.sh` 现仅检查依赖，不克隆5.1环境。SDK默认解释器 `~/micromamba/envs/xr-robotics/bin/python`，可用 `XR_TEACHING_PYTHON` 覆盖。请勿把SDK或ROS Humble绑定装入Isaac Python。
 
 ```bash
-cd ~/RouteManager
 ./scripts/teleop/setup_isaacteleop.sh
+# 当前已加载机器人场景后：
+curl -s http://127.0.0.1:18765/execute -H 'Content-Type: application/json' \
+  -d '{"action":"start_vr_teleop"}'
+curl -s http://127.0.0.1:18765/execute -H 'Content-Type: application/json' \
+  -d '{"action":"vr_teleop_status"}'
+curl -s http://127.0.0.1:18765/execute -H 'Content-Type: application/json' \
+  -d '{"action":"enable_vr_teaching"}'
 ```
 
-脚本会克隆 micromamba 环境 `isaacsim5.1 → isaacsim5.1_teleop`（不动原环境），
-再在其中安装 `isaaccapture[cloudxr,retargeters]~=1.6.0`。
+`start_vr_teleop` 默认XRoboToolkit输入，可传 `workspace_scale`、`rotation`、`port`；也读取可选 `config.json.vr_teaching` 同名配置。默认位移比例0.7、局部输入端口63902。停止/录制接口为 `pause_vr_teaching`、`stop_vr_teleop`、`record_vr_teaching(enabled, rgb)`。旧 CloudXR 后端仅保留显式入口，当前四轮八驱整机拒绝其旧差速控制路径。
 
-放行 CloudXR 防火墙端口：
+## 示教数据
 
-```bash
-sudo ufw allow 47998/udp
-sudo ufw allow 49100/tcp
-sudo ufw allow 48322/tcp
-```
+连接输入后可点击 **开始示教录制**。停控、手柄冻结或暂停接管会更新控制状态，观测在后续物理步继续采集。点击 **结束并保存回合** 封存，或 **丢弃本次录制** 清理本次临时文件。断开输入会保存正在进行的回合。RGB 按需启用。
 
-## 2. 启动服务（用 teleop 环境）
+源轨迹采用 HDF5 5.0.0，通过 `manifests/episodes.jsonl` 定位。原始 XR 消息及 SDK 时钟、输入新鲜度和跟踪误差在 HDF5 引用的压缩诊断文件内；关节反馈和实际下发有各自的接收时间轴。任务结果默认 `unknown`。合成输入会记录来源，未证实遥操来源的区间没有有效训练配对。真实头显及相机曝光同步仍待联调。读回命令见[人形操作数采](../../docs/人形操作数采.md)。
 
-```bash
-# scripts/run.sh 自动找 micromamba isaacsim5.1；指定克隆环境：
-ISAAC_PYTHON="micromamba run -n isaacsim5.1_teleop python" ./scripts/run.sh
-```
+## 验收范围
 
-加载机器人（config.json 已指向 v3_ctag2f120_cameras）：
+已在6.2台架用明确标记的合成输入验证双臂平移/转腕、夹爪、松手重锚与源时钟冻结停控，未改动原生增益、限位、质量或惯量。比例、速度上限、工作区及跳变门限为仿真工程参考，不是硬件标定。
 
-```bash
-curl -s -X POST http://127.0.0.1:18765/execute \
-  -H 'Content-Type: application/json' \
-  -d '{"action": "load_robot", "parameters": {"name": "v3_ctag2f120_cameras"}}'
-```
-
-## 3. 开启遥操作
-
-```bash
-curl -s -X POST http://127.0.0.1:18765/execute \
-  -H 'Content-Type: application/json' \
-  -d '{"action": "start_vr_teleop", "parameters": {}}'
-```
-
-可选参数（默认值在 config.json `robot.teleop`）：
-`workspace_scale`（VR 位移→机器人位移缩放）、`max_step`（每帧关节限幅）、
-`grip_open`（扳机全开角度）、`rate_hz`。
-
-## 4. Pico 4 Ultra 连接
-
-1. Pico 4 Ultra 打开浏览器，访问 <https://nvidia.github.io/IsaacTeleop/client>
-2. Server Address 填运行 RouteManager 的电脑 IP（同一局域网；
-   查 IP：服务器上 `hostname -I`，头显与服务器建议连同一个
-   Wi-Fi 6/7 路由的 5GHz/6GHz 频段，延迟越低越好）
-3. 设备档案：NVIDIA 对 PICO 系列使用 Quest3 档案（`NV_DEVICE_PROFILE=Quest3`，
-   服务端已默认处理；若客户端页面有 Profile 选项也选 Quest3）
-4. 进入后手持手柄即被识别；扳机 = 夹爪开合，手柄移动 = 手臂跟随
-
-> Pico 4 Ultra 支持手柄与手部追踪，Wi-Fi 7 对 CloudXR 串流延迟更友好；
-> 全身动捕（身体重定向）需要 PICO 企业版系统支持。
-
-## 5. 状态与停止
-
-```bash
-curl -s -X POST http://127.0.0.1:18765/execute \
-  -H 'Content-Type: application/json' -d '{"action": "vr_teleop_status"}'
-
-curl -s -X POST http://127.0.0.1:18765/execute \
-  -H 'Content-Type: application/json' -d '{"action": "stop_vr_teleop"}'
-```
-
-## 6. 故障排查
-
-| 现象 | 处理 |
-| --- | --- |
-| `未安装 isaaccapture` | 运行 setup_isaacteleop.sh；确认用 isaacsim5.1_teleop 环境启动 |
-| `无法从 TeleopSession 读取控制器状态` | isaaccapture 版本 API 变化——错误信息里带了可用成员列表，据此适配 isaac_teleop.py 的 `_discover_reader` |
-| Pico 连不上 / 黑屏 | 检查防火墙三个端口；确认 Pico 与电脑同网段；`vr_teleop_status` 看 frames 是否增长 |
-| 头显里画面是空的 | CloudXR 流的是机器人视角；需要先给机器人加相机（`add_camera`，挂 head_link） |
-| 手臂不动 | `config.json robot.teleop.arm_joints` 手工指定左/右臂关节名列表 |
-| 遥操作时关节抖动 | 减小 `workspace_scale`、增大 `deadzone` |
-
-## 7. 与真机的关系
-
-链路设计为 VR→仿真先行；真机阶段同一 TeleopSession 的输出可改为发布
-`/humanoid/joint_command`（ROS2），RouteManager 的 ROS2 bridge 原样复用。
-
-## 8. 已知限制（v1）
-
-- 手臂控制为"控制器位移→关节速率"映射（3 平移轴 → 每臂前 3 个关节），
-  不是绝对位姿 IK；Se3AbsRetargeter + Pinocchio IK 留作 v2
-- 夹爪联动用**软件 mimic**（robot_manager 每帧 follower 目标 = URDF 倍率
-  ±1/−0.15 × 主动关节角度）；PhysX 的 mimic 约束在该资产上不生效，
-  已从 USD 剥离。扳机模拟开合
-- isaaccapture 与 isaacsim 版本强耦合，升级 5.x 需重新克隆环境
+当前SDK只暴露全局设备时钟和位姿，没有独立控制器跟踪标志。实现检测整体源冻结、无效四元数及明显位姿跳变，不外推速度；单个手柄被遮挡而SDK保留旧有效快照的情形仍需真实头显联调。真实设备收发、方向及操作手感需与操作员一起确认，不能用合成输入替代硬件验收。

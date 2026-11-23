@@ -16,6 +16,9 @@ class CabinetContact:
         self.side = 'right'
         self.events = []
 
+    def _contact_step(self):
+        self.executor.step(render=True)
+
     def _state(self):
         return self.executor.get_sim_state(ref_link='')
 
@@ -40,7 +43,7 @@ class CabinetContact:
                 if abs(pos[1] - start[1]) > 0.03:
                     raise RuntimeError('底盘横向偏移超过 3 cm，停止接近')
                 self.executor.set_base_velocity(vx=0.06, wz=0)
-                self.executor.step(render=True)
+                self._contact_step()
                 if frame % 10 == 0:
                     rows.append(pos.tolist())
             else:
@@ -48,7 +51,7 @@ class CabinetContact:
         finally:
             self.executor.set_base_velocity(vx=0, wz=0)
             for _ in range(120):
-                self.executor.step(render=True)
+                self._contact_step()
             end = self.executor._link_pose_table()['base_link'][0]
             self._write('base_approach.json', {'start': start.tolist(), 'end': end.tolist(),
                         'delta': (end-start).tolist(), 'samples': rows})
@@ -67,8 +70,8 @@ class CabinetContact:
             u=frame/240
             value=start+(target-start)*u*u*(3-2*u)
             self.executor.send_joint_command([value],duration=0,joint_names=['lift_joint'])
-            self.executor.step(render=True)
-        for _ in range(180):self.executor.step(render=True)
+            self._contact_step()
+        for _ in range(180):self._contact_step()
         actual=self._state()['positions'][index]
         self._write('lift_adjustment.json',{'previous_target':start,'target':target,'actual':actual})
         if abs(actual-target)>0.005:raise RuntimeError('机身升降未到位')
@@ -225,9 +228,9 @@ class CabinetContact:
             blend = u*u*(3-2*u)
             q = q0 + blend*(target-q0)
             self.executor.send_joint_command(q.tolist(), duration=0, joint_names=names)
-            self.executor.step(render=True)
+            self._contact_step()
         for _ in range(settle):
-            self.executor.step(render=True)
+            self._contact_step()
         state = self._state()
         real = np.array([state['positions'][state['joint_names'].index(n)] for n in names])
         if not np.isfinite(real).all():
@@ -239,7 +242,7 @@ class CabinetContact:
         from scipy.spatial.transform import Rotation
         self.executor.set_gripper_position(side='right', position=7)
         for _ in range(120):
-            self.executor.step(render=True)
+            self._contact_step()
         plan = self.plan_button(name)
         self._listen(name)
         info = self.probe.controls[name]
@@ -253,7 +256,9 @@ class CabinetContact:
         pre = plan['waypoints'][0]
         try:
             for waypoint in plan['waypoints']:
-                error = self._move_arm(waypoint['q'], frames=240 if not rows else 60,
+                goal = (self._retarget_button_waypoint(plan, waypoint, 1)
+                        if hasattr(self, '_retarget_button_waypoint') else waypoint['q'])
+                error = self._move_arm(goal, frames=240 if not rows else 60,
                                        settle=120 if not rows else 30)
                 if abs(float(target_attr.Get())) > 1e-8:
                     raise RuntimeError('检测到按钮目标被外部修改')
@@ -276,7 +281,10 @@ class CabinetContact:
             self.probe.capture('button_pressed.png')
         finally:
             # 无论触发了哪个验收闸，都先沿预接近位退出，保持按钮目标仍为 0。
-            self._move_arm(pre['q'], frames=120, settle=180)
+            if not (getattr(self, '_robot_cancel', False) or getattr(self, '_motion_failed', False)):
+                self._move_arm(pre['q'], frames=120, settle=180)
+            else:
+                result['cancelled'] = bool(getattr(self, '_robot_cancel', False))
             xf, _ = self.probe._relative(info)
             result['released_travel_mm'] = (x0-xf)*1000
             result['max_travel_mm'] = max([r['button_travel_mm'] for r in rows] or [0])
@@ -336,18 +344,34 @@ class CabinetContact:
         local_center = (lo+hi)/2
         local_center[0] = hi[0] - 0.006
         center = pos + body_R.apply(local_center)
-        width_mm = (hi[1]-lo[1])*1000
+        handle_part=self.probe.stage.GetPrimAtPath(info['body1']+('/GripCollisionCenterHandle' if name=='Knob01' else '/GripCollisionHandle'))
+        if handle_part:
+            from valve_feedback import _mesh_vertices_in_body
+            from l3_grasp_geometry import lower_handle_profile,centered_handle_profile
+            handle_vertices=_mesh_vertices_in_body(handle_part,body)
+            if name=='Knob01':
+                profile=centered_handle_profile(handle_vertices)
+            else:
+                profile=lower_handle_profile(handle_vertices)
+            local_center=profile['point']
+            center=pos+body_R.apply(local_center)
+            width_mm=profile['width_mm']
+            jaw_world=body_R.apply(profile['jaw']);tool_z=-body_R.apply([1.,0.,0.])
+            R_grasp=np.column_stack([jaw_world,np.cross(tool_z,jaw_world),tool_z])
+        else:
+            raise RuntimeError('缺少所需把手碰撞分件，请重新加载匹配的验证场景')
         stroke = self.executor._config['gripper']['stroke_mm']
-        grip_fraction = max(0.0, (width_mm-2.0)/stroke)
+        grip_fraction = max(0.0, (width_mm-.5)/stroke)
         # 在空中先量目标闭合角对应的 TCP，再张开进入，补偿四连杆沿工具轴的漂移。
         self.executor.set_gripper_position(side='right', fraction=grip_fraction)
-        for _ in range(120): self.executor.step(render=True)
+        for _ in range(120): self._contact_step()
         state = self._state()['sides']['right']
         fR = Rotation.from_quat(state['flange']['orientation'], scalar_first=True)
         tcp_local = fR.inv().apply(np.array(state['tcp']['position'])-state['flange']['position'])
         self.executor.set_gripper_position(side='right', fraction=min(1.0, (width_mm+20)/stroke))
-        for _ in range(120): self.executor.step(render=True)
-        R0 = np.array([[0,0,1],[1,0,0],[0,1,0]],float)
+        for _ in range(120): self._contact_step()
+        R0 = R_grasp
+        axis_center=np.asarray(pos)
         approach = center - [0.060,0,0]
         pre = self._solve_pose(chain,A,base,limits,approach-R0@tcp_local,R0,seed)
         grasp = self._solve_pose(chain,A,base,limits,center-R0@tcp_local,R0,pre)
@@ -356,7 +380,7 @@ class CabinetContact:
         # 仅预解算，全部角度可达后才进入接触阶段。
         for angle in list(range(3,31,3)) + list(range(27,-31,-3)) + list(range(-27,1,3)):
             R = Rotation.from_rotvec([np.deg2rad(angle),0,0]).as_matrix()@R0
-            q = self._solve_pose(chain,A,base,limits,center-R@tcp_local,R,q)
+            q = self._solve_pose(chain,A,base,limits,axis_center+Rotation.from_rotvec([np.deg2rad(angle),0,0]).apply(center-axis_center)-R@tcp_local,R,q)
             plan.append({'angle':angle,'q':q.tolist()})
         joint = self.probe.stage.GetPrimAtPath(info['joint'])
         attrs = {key:joint.GetAttribute('drive:angular:physics:'+key)
@@ -365,22 +389,76 @@ class CabinetContact:
         result = {'name':name,'width_mm':float(width_mm),'grip_fraction':grip_fraction,
                   'mode':'free_joint_contact_test_not_real_switch_torque',
                   'original_drive':original,'center':center.tolist(),'samples':[],'pass':False}
+        if name=='Knob01':
+            result['grasp_reference']={'strategy':'centered_handle','calibrated_to_hardware':False,
+                'local_target_m':local_center.tolist(),
+                'depth_from_handle_front_mm':float((handle_vertices[:,0].max()-local_center[0])*1000.)}
         self._move_arm(pre,frames=180,settle=120)
         self._move_arm(grasp,frames=120,settle=120)
         self._listen(name)
         self.executor.set_gripper_position(side='right',fraction=grip_fraction)
-        for _ in range(180):self.executor.step(render=True)
+        for _ in range(180):self._contact_step()
         self.probe.capture('knob_grasp.png')
         _, qinitial = self.probe._pose(info['body1'])
         initial_R = Rotation.from_quat([qinitial.GetReal(),*qinitial.GetImaginary()],scalar_first=True)
         try:
-            # 完全停用主动驱动，仅验证几何、夹持和被动关节，不臆造真实档位阻力。
+            if hasattr(self,'_verify_knob_grasp'):self._verify_knob_grasp(info)
+            # 释放轴伺服会重新分配两指载荷；在自由轴上重新确认承载，再按实测姿态规划。
             for key in ['stiffness','damping','maxForce']:attrs[key].Set(0)
-            for waypoint in plan:
-                error = self._move_arm(waypoint['q'],frames=12,settle=0)
-                p, quat = self.probe._pose(info['body1'])
-                R = Rotation.from_quat([quat.GetReal(),*quat.GetImaginary()],scalar_first=True)
-                actual = float((R*initial_R.inv()).as_rotvec()[0]*180/np.pi)
+            if hasattr(self,'_verify_knob_grasp'):
+                dt=float(self.executor.world.get_rendering_dt())
+                for _ in range(max(1,int(np.ceil(.15/dt)))):self._contact_step()
+                self._verify_knob_grasp(info,'center_handle_free')
+                _,qinitial=self.probe._pose(info['body1'])
+                initial_R=Rotation.from_quat([qinitial.GetReal(),*qinitial.GetImaginary()],scalar_first=True)
+            # 闭爪后用实际前端TCP重规划绕真实轴的圆弧，补偿接触对中与开合漂移。
+            actual_state=self._state()['sides']['right']
+            R0=Rotation.from_quat(actual_state['flange']['orientation'],scalar_first=True).as_matrix()
+            center=np.asarray(actual_state['tcp']['position'])
+            tcp_local=R0.T@(center-np.asarray(actual_state['flange']['position']))
+            if hasattr(self,'knob_axis_point') and hasattr(self,'knob_axis'):
+                axis=np.asarray(self.knob_axis,dtype=float)
+                norm=float(np.linalg.norm(axis))
+                if not np.isfinite(axis).all() or not np.isfinite(norm) or norm<1e-9:
+                    raise RuntimeError('旋钮转轴反馈无效，禁止开始转动')
+                axis/=norm
+                relative=center-np.asarray(self.knob_axis_point,dtype=float)
+                radial=relative-axis*float(relative@axis)
+                result['grasp_feedback']={'tcp_world_m':center.tolist(),
+                    'axis_point_world_m':np.asarray(self.knob_axis_point).tolist(),
+                    'axis_world':axis.tolist(),'distance_to_axis_mm':float(np.linalg.norm(radial)*1000.)}
+            chain,q,A,base,limits,_=self._kinematics();plan=[]
+            from knob_motion import solve_knob_pose
+            start_q=q.copy()
+            elbow_sign=1 if q[2]>=0. else -1
+            maximum_ik_step=0.
+            for angle in list(range(3,31,3))+list(range(27,-31,-3))+list(range(-27,1,3)):
+                rotation=Rotation.from_rotvec([np.deg2rad(angle),0,0]);R=rotation.as_matrix()@R0
+                previous=q
+                q=solve_knob_pose(chain,A,base,limits,axis_center+rotation.apply(center-axis_center)-R@tcp_local,R,q,elbow_sign)
+                maximum_ik_step=max(maximum_ik_step,float(np.max(abs(q-previous))))
+                plan.append({'angle':angle,'q':q.tolist()})
+            self._write('knob_ik_plan.json',{'start_q':start_q.tolist(),'elbow_sign':elbow_sign,
+                'maximum_joint_step_rad':maximum_ik_step,'waypoints':plan})
+            if maximum_ik_step>.3:raise RuntimeError('旋钮圆弧IK分支跳变，禁止执行')
+            # 只验证被动自由轴几何与夹持，不臆造真实档位阻力。
+            follow_arc=getattr(self,'_follow_knob_arc',None)
+            if follow_arc is not None:
+                from knob_motion import split_turn_segments
+                segments=split_turn_segments(plan)
+            else:
+                segments=[[waypoint] for waypoint in plan]
+            for segment in segments:
+                waypoint=segment[-1]
+                if follow_arc is not None:
+                    report=follow_arc(segment,initial_R,info['body1'])
+                    error,actual=report['arm_error_rad'],report['actual']
+                    result.setdefault('continuous_segments',[]).append(report)
+                else:
+                    error = self._move_arm(waypoint['q'],frames=12,settle=0)
+                    p, quat = self.probe._pose(info['body1'])
+                    R = Rotation.from_quat([quat.GetReal(),*quat.GetImaginary()],scalar_first=True)
+                    actual = float((R*initial_R.inv()).as_rotvec()[0]*180/np.pi)
                 result['samples'].append({'target_world_angle':waypoint['angle'],
                        'actual_world_angle':actual,'arm_error_rad':error,'contacts':self.contact_total})
                 self._write('knob_contact.json',result)
@@ -393,17 +471,22 @@ class CabinetContact:
                         if abs(remaining)<1.5:break
                         tool_angle=float(np.clip(tool_angle+remaining,-50,50))
                         Rgoal=Rotation.from_rotvec([np.deg2rad(tool_angle),0,0]).as_matrix()@R0
-                        q_feedback=self._solve_pose(chain,A,base,limits,center-Rgoal@tcp_local,Rgoal,q_feedback)
-                        error=self._move_arm(q_feedback,frames=40,settle=30)
-                        _, qq=self.probe._pose(info['body1'])
-                        rr=Rotation.from_quat([qq.GetReal(),*qq.GetImaginary()],scalar_first=True)
-                        actual=float((rr*initial_R.inv()).as_rotvec()[0]*180/np.pi)
+                        target=axis_center+Rotation.from_rotvec([np.deg2rad(tool_angle),0,0]).apply(center-axis_center)-Rgoal@tcp_local
+                        q_feedback=solve_knob_pose(chain,A,base,limits,target,Rgoal,q_feedback,elbow_sign)
+                        if follow_arc is not None:
+                            report=follow_arc([{'angle':waypoint['angle'],'q':q_feedback.tolist()}],initial_R,info['body1'])
+                            error,actual=report['arm_error_rad'],report['actual']
+                            result.setdefault('continuous_corrections',[]).append(report)
+                        else:
+                            error=self._move_arm(q_feedback,frames=40,settle=30)
+                            _, qq=self.probe._pose(info['body1'])
+                            rr=Rotation.from_quat([qq.GetReal(),*qq.GetImaginary()],scalar_first=True)
+                            actual=float((rr*initial_R.inv()).as_rotvec()[0]*180/np.pi)
                         result['samples'].append({'target_world_angle':waypoint['angle'],
                             'actual_world_angle':actual,'tool_angle':tool_angle,'correction':correction+1,
                             'arm_error_rad':error,'contacts':self.contact_total})
                     result.setdefault('endpoints',[]).append({'target':waypoint['angle'],'actual':actual})
-                if waypoint['angle'] in [30,-30]:
-                    self.probe.capture('knob_positive.png' if waypoint['angle']>0 else 'knob_negative.png')
+                # 夹持中抓图会泵渲染更新并推进未监控的物理步，换向时可能丢载。
             result['max_actual_deg'] = max(s['actual_world_angle'] for s in result['samples'])
             result['min_actual_deg'] = min(s['actual_world_angle'] for s in result['samples'])
             result['final_actual_deg'] = result['samples'][-1]['actual_world_angle']
@@ -412,19 +495,28 @@ class CabinetContact:
             # 位置/接触几何和力学验收分开：零冲量反馈不能当作真实力或扭矩数据。
             result['force_measurement_available'] = self.max_contact_impulse>1e-8
             result['pass'] = result['geometry_pass'] and result['force_measurement_available']
+        except Exception:
+            # 接触建立后的轨迹、传感或规划失败均原位保持，不能自动恢复强驱动再松爪。
+            if hasattr(self,'_motion_failed'):self._motion_failed=True
+            raise
         finally:
-            # 旋钮最终回到初始附近后恢复原驱动，再松爪退开。
-            for key, value in original.items():attrs[key].Set(value)
-            self.executor.set_gripper_position(side='right',fraction=min(1.0,(width_mm+20)/stroke))
-            for _ in range(120):self.executor.step(render=True)
-            self._move_arm(pre,frames=120,settle=120)
+            self._finish_knob(attrs, original, min(1.0,(width_mm+20)/stroke), pre, result)
             result['contact_events'] = self.events
             result['max_contact_impulse_Ns'] = self.max_contact_impulse
             result['drive_restored'] = {key:attr.Get() for key,attr in attrs.items()}
             self._write('knob_contact.json',result)
-            self.probe.capture('knob_released.png')
+            # 截图会额外推进20个物理帧；停止后仍夹持时不得为截图继续推进。
+            if not result.get('recovery_required'):self.probe.capture('knob_released.png')
             self.subscription = None
         return result
+
+    def _finish_knob(self, attrs, original, open_fraction, pre, result):
+        # 正常结束才恢复原驱动并松爪退出；统一插件可覆盖为停止后的原位保持。
+        for key, value in original.items():attrs[key].Set(value)
+        self.executor.set_gripper_position(side='right', fraction=open_fraction)
+        for _ in range(120):self._contact_step()
+        self._move_arm(pre, frames=120, settle=120)
+
 
 
 def main():

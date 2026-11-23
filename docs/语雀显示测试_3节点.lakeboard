@@ -1,0 +1,106 @@
+{
+  "format": "lakeboard",
+  "type": "Board",
+  "version": "1.0",
+  "diagramData": {
+    "head": {
+      "version": "2.0.0",
+      "theme": {
+        "name": "default"
+      },
+      "rough": {
+        "name": "default"
+      }
+    },
+    "body": [
+      {
+        "id": "cbed35ae-b714-4cac-9a62-3dc607391d4e",
+        "x": 621.3662298828126,
+        "y": 404.6250018554688,
+        "html": "数采导入测试",
+        "type": "mindmap",
+        "defaultContentStyle": {
+          "color": "rgb(38, 38, 38)"
+        },
+        "border": {
+          "fill": "#F5F5F5",
+          "shape": "capsule",
+          "stroke": "transparent",
+          "stroke-width": 2
+        },
+        "children": [
+          {
+            "layout": {
+              "quadrant": 1,
+              "type": "standard",
+              "direction": [
+                1,
+                0
+              ],
+              "quadrantConstraint": [
+                1
+              ]
+            },
+            "border": {
+              "shape": "capsule",
+              "stroke-width": 2,
+              "fill": "#FAEDF6",
+              "stroke": "transparent"
+            },
+            "treeEdge": {
+              "stroke-width": 2,
+              "stroke": "#E482D4"
+            },
+            "id": "48027475-df62-4b82-8b57-f18f2348bb5d",
+            "children": [
+              {
+                "border": {
+                  "shape": "capsule",
+                  "stroke-width": 1,
+                  "fill": "#FFFFFF",
+                  "stroke": "transparent"
+                },
+                "id": "6e686a73-8b3f-442b-b115-c8e6f7bed27d",
+                "children": [],
+                "html": "时间对齐",
+                "zIndex": 0
+              }
+            ],
+            "html": "数据筛选",
+            "icons": {
+              "priority": 0
+            },
+            "zIndex": 1
+          }
+        ],
+        "layout": {
+          "type": "standard",
+          "direction": [
+            1,
+            0
+          ]
+        },
+        "zIndex": 2
+      }
+    ]
+  },
+  "mode": "edit",
+  "viewportSetting": {
+    "zoom": 1,
+    "tlCanvasPoint": [
+      343.8662109375,
+      -66.06173706054688,
+      1
+    ],
+    "width": 1575,
+    "height": 851
+  },
+  "viewportOption": "adapt",
+  "text": "数采导入测试\n数据筛选\n时间对齐",
+  "graphicsBBox": {
+    "x": 621.3662109375,
+    "y": 211.7009735107422,
+    "width": 997,
+    "height": 451.77960205078125
+  }
+}

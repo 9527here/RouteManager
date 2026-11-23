@@ -28,6 +28,33 @@ class L3Controls:
         view.set_joint_position_targets(ordered)
         return True
 
+    def _button_feedback(self, name, stroke, dt):
+        """物理触发行程只产生一次翻转；完整释放消抖后才允许下一次翻转。"""
+        p = self.profile['button']
+        previous = self.states.get(name, {})
+        old = bool(previous.get('pressed', False))
+        pressed = stroke >= p['switch_travel_m']*(.8 if old else 1.)
+        if not hasattr(self, '_button_armed'):
+            self._button_armed, self._button_release_time = {}, {}
+        armed = self._button_armed.get(name, True)
+        on = bool(previous.get('indicator_on', False))
+        changes = int(previous.get('indicator_transitions', 0))
+        if pressed and not old and armed:
+            on = not on
+            changes += 1
+            armed = False
+        if not pressed:
+            released = self._button_release_time.get(name, 0.)+max(0., float(dt))
+            self._button_release_time[name] = released
+            # 仿真消抖参考50ms，待实测；dt=0的查询不会假造释放时间。
+            if released >= .05:
+                armed = True
+        else:
+            self._button_release_time[name] = 0.
+        self._button_armed[name] = armed
+        return {'pressed': bool(pressed), 'indicator_on': on, 'stroke_m': float(stroke),
+                'indicator_transitions': changes, 'indicator_mode': 'toggle_on_valid_press'}
+
     def step(self, dt):
         import numpy as np
         from pxr import UsdShade, UsdLux, Gf
@@ -41,19 +68,19 @@ class L3Controls:
             if item['kind'] == 'button':
                 p = self.profile['button']
                 stroke = -q['button_slide']
-                old = bool(self.states.get(name, {}).get('pressed', False))
-                pressed = stroke >= (p['switch_travel_m'] * (.8 if old else 1.))
+                previous = self.states.get(name, {})
+                state = self._button_feedback(name, stroke, dt)
+                pressed = state['pressed']
                 spring = (p['switch_force_N'] - p['preload_N']) / p['switch_travel_m']
                 target['button_slide'] = p['preload_N'] / spring
-                state = {'pressed': pressed, 'indicator_on': pressed, 'stroke_m': stroke}
                 marker = pressed
-                if name not in self.previous or old != pressed:
+                if name not in self.previous or previous.get('indicator_on') != state['indicator_on']:
                     path = self.prefix + '/' + name
                     shader = UsdShade.Shader(self.stage.GetPrimAtPath(path + item['indicator_shader'].removeprefix('/Asset')))
                     color = (.1, 2., .1) if item['source_file'] in ('object_0.glb', 'object_0 (1).glb') else ((2., .1, .1) if item['source_file'] == 'object_1.glb' else (1.5, 1.5, 1.5))
-                    shader.GetInput('emissiveColor').Set(Gf.Vec3f(*(color if pressed else (0, 0, 0))))
+                    shader.GetInput('emissiveColor').Set(Gf.Vec3f(*(color if state['indicator_on'] else (0, 0, 0))))
                     light = UsdLux.SphereLight(self.stage.GetPrimAtPath(path + item['indicator_light'].removeprefix('/Asset')))
-                    light.GetIntensityAttr().Set(10. if pressed else 0.)
+                    light.GetIntensityAttr().Set(10. if state['indicator_on'] else 0.)
                     light.GetColorAttr().Set(Gf.Vec3f(*color))
             elif item['kind'] == 'selector':
                 angle = q['selector_turn']

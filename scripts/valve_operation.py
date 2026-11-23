@@ -47,7 +47,7 @@ def main():
     parser.add_argument('--turn-speed', type=float, help='夹持后转动的参考关节速度(rad/s)')
     parser.add_argument('--grip-speed', type=float, help='夹爪接触前慢段/预紧速度(position单位/s)')
     parser.add_argument('--grip-fast-speed', type=float, help='夹爪无接触空行程速度(position单位/s)')
-    parser.add_argument('--approach-open-margin', type=float, help='按实测夹宽预张开的总余量(mm)')
+    parser.add_argument('--approach-open-margin', type=float, help='旧参数兼容；接近阶段始终全开，参数不改变开口')
     parser.add_argument('--grip-slow-margin', type=float, help='预计接触前切换慢速的总间隙(mm)')
     parser.add_argument('--open-speed', type=float, help='夹爪张开速度(position单位/s)')
     parser.add_argument('--phase-duration', type=float, help='单阶段最短仿真时间(s)')

@@ -56,3 +56,11 @@ Kit fast importer可能看不到新增Python文件或继续加载旧模块。适
 移除层后若旧Articulation丢了view，只对现有有效物理后端重新绑定，不reset、不回灌关节状态；保留原场景暂停状态。
 
 参考：[SimScene源码](https://github.com/ros-claw/simscene)、[官方MCP注册说明](https://developers.openai.com/codex/mcp)。
+
+## 2026-11-06：与 Genie 和数采插件联动
+
+新增 MCP 工具 `attached_scene_from_genie`，将 Genie 背景拆为独立静态资产并保存到 SimScene 版本化方案；保留 Genie 资产编号、原始方案、根文件 hash 和生成来源。原有导入入口增加可选会话身份检查及采集来源切换，旧调用保持兼容。
+
+桌面入口为 **Genie／SimScene 背景管理（可选）**。可保存、读取/测量、编辑物体位置、应用和移除方案，并查询资源候选元数据。实际物理和机器人控制仍由原 6.2 主线程负责；控制环境通过 MCP 提交请求，不启动 SimScene 仿真 worker。
+
+采集可对 SimScene 独立物体的位置/朝向及已有光源进行随机化；`simscene.json` 保存已应用版本和实际世界变换，HDF5 保留元数据。详细操作见[Genie／SimScene数采集成](Genie数采集成.md)。

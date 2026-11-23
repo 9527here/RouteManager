@@ -1,0 +1,5 @@
+{
+  "base_url": "http://127.0.0.1:8000/v1",
+  "model": "填写模型服务的模型名",
+  "api_key_env": "GENIE_LLM_API_KEY"
+}

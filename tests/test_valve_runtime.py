@@ -57,7 +57,7 @@ def snapshot():
                      'source': 'synthetic finite positive normal impulses; not inferred from patch count'},
         'state': {'playing': True, 'joint_names': list(ALL_NAMES),
                   'positions': [0.] * len(ALL_NAMES), 'velocities': [0.] * len(ALL_NAMES),
-                  'cmd_positions': [0.] * len(ALL_NAMES),
+                  'cmd_positions': [runtime.gripper_model.leader_for_fraction(1.) if n==LEADER else 0. for n in ALL_NAMES],
                   'sides': {'right': {'flange': pose(), 'tcp': pose((0., 0., .25)),
                                       'pad_poses': {'left': pose((-.04, 0., .25)),
                                                     'right': pose((.04, 0., .25))},
@@ -128,7 +128,7 @@ class FakeSafety:
         self.q = np.zeros(len(ALL_NAMES))
         self.configuration_calls = []
         self.path_calls = []
-        self.model = SimpleNamespace(names=list(ALL_NAMES), poses0={
+        self.model = SimpleNamespace(names=list(ALL_NAMES), data={'robot_root':'/humanoid'}, poses0={
             '/humanoid/right_gripper_left_pad_link': np.eye(4),
             '/humanoid/right_gripper_right_pad_link': np.eye(4),
             '/humanoid/right_gripper_left_in_link': np.eye(4),
@@ -199,13 +199,16 @@ class ValveRuntimeRegression(unittest.TestCase):
                                               policy, step['slow_latched'])
             self.assertEqual(following['mode'], 'contact_slow')
 
-    def test_fast_closing_rejects_missing_finite_gap_and_invalid_margins(self):
+    def test_fast_closing_rejects_missing_finite_gap_and_ignores_legacy_margin(self):
         with self.assertRaises(runtime.OperationRejected):
             runtime._closing_step(1000., 100., 9., float('nan'), {}, .01, runtime._policy(None))
-        with self.assertRaises(ValueError):runtime._policy({'grip_approach_margin_mm': 1.})
+        self.assertEqual(runtime._policy({'grip_approach_margin_mm':1.})['grip_approach_margin_mm'],1.)
 
-    def test_initial_preposition_follows_planned_aperture_without_forcing_full_open(self):
+    def test_initial_open_never_precloses_even_if_old_plan_requests_it(self):
         operation = self.instance();operation.plan['approach_position_model'] = 980.
+        self.data['contacts'].update(left_pad_touching=False,right_pad_touching=False,
+            left_pad_load_bearing=False,right_pad_load_bearing=False,
+            left_pad_normal_impulse_Ns=0.,right_pad_normal_impulse_Ns=0.,load_verifiable=False)
         original = self.executor.step
         def follow(**kwargs):
             original(**kwargs)
@@ -214,8 +217,59 @@ class ValveRuntimeRegression(unittest.TestCase):
         self.executor.step = follow
         with mock.patch.object(runtime, '_grip_map', return_value={}):operation.grip(False, maintain_tcp=False)
         positions = [x[1]['position'] for x in self.executor.commands if x[0] == 'gripper']
-        self.assertEqual(positions[-1], 980.)
-        self.assertTrue(all(980. <= p < 1000. for p in positions))
+        self.assertEqual(positions[-1],1000.)
+        self.assertTrue(all(p==1000. for p in positions))
+
+    def test_opening_requires_current_open_stationary_and_contact_clear_feedback(self):
+        value=copy.deepcopy(self.data);contacts=value['contacts']
+        contacts.update(left_pad_touching=False,right_pad_touching=False,
+            left_pad_load_bearing=False,right_pad_load_bearing=False,
+            left_pad_normal_impulse_Ns=0.,right_pad_normal_impulse_Ns=0.,load_verifiable=False)
+        self.assertTrue(runtime._opening_complete(value,runtime.REFERENCE_POLICY,LEADER))
+        value['state']['sides']['right']['gripper']['position']=994.
+        self.assertFalse(runtime._opening_complete(value,runtime.REFERENCE_POLICY,LEADER))
+        value['state']['sides']['right']['gripper']['position']=1000.
+        contacts['left_pad_touching']=True
+        self.assertFalse(runtime._opening_complete(value,runtime.REFERENCE_POLICY,LEADER))
+        contacts['left_pad_touching']=False
+        value['state']['velocities'][ALL_NAMES.index(LEADER)]=.1
+        self.assertFalse(runtime._opening_complete(value,runtime.REFERENCE_POLICY,LEADER))
+        del contacts['right_pad_touching']
+        with self.assertRaises(runtime.OperationRejected):
+            runtime._opening_complete(value,runtime.REFERENCE_POLICY,LEADER)
+
+    def test_approach_rejects_actual_or_commanded_early_closing(self):
+        value=copy.deepcopy(self.data)
+        runtime._open_approach_feedback(value,LEADER,runtime.REFERENCE_POLICY)
+        value['state']['sides']['right']['gripper']['position']=994.
+        with self.assertRaisesRegex(runtime.OperationRejected,'未保持全开'):
+            runtime._open_approach_feedback(value,LEADER,runtime.REFERENCE_POLICY)
+        value['state']['sides']['right']['gripper']['position']=1000.
+        value['state']['cmd_positions'][ALL_NAMES.index(LEADER)]-=.01
+        with self.assertRaisesRegex(runtime.OperationRejected,'未保持全开'):
+            runtime._open_approach_feedback(value,LEADER,runtime.REFERENCE_POLICY)
+
+    def test_release_opens_at_fast_reference_and_waits_for_contact_to_clear(self):
+        self.data['state']['sides']['right']['gripper']['position']=900.
+        self.planner.rotation_tol_deg=1.;self.planner.chain=None;self.planner._check_step=mock.Mock()
+        operation=self.instance();operation.command=np.zeros(6);count=0
+        original=self.executor.step
+        def follow(**kwargs):
+            nonlocal count
+            original(**kwargs);count+=1
+            commands=[x for x in self.executor.commands if x[0]=='gripper']
+            if commands:self.data['state']['sides']['right']['gripper']['position']=commands[-1][1]['position']
+            if count>=4:self.data['contacts'].update(left_pad_touching=False,right_pad_touching=False,
+                left_pad_load_bearing=False,right_pad_load_bearing=False,
+                left_pad_normal_impulse_Ns=0.,right_pad_normal_impulse_Ns=0.,load_verifiable=False)
+        self.executor.step=follow
+        with mock.patch.object(runtime,'_grip_map',return_value={}), \
+                mock.patch('arm_kin.ee_world',return_value=(np.zeros(3),np.eye(3))):
+            operation.grip(False)
+        positions=[x[1]['position'] for x in self.executor.commands if x[0]=='gripper']
+        self.assertEqual(positions,[950.,1000.])
+        self.assertGreaterEqual(count,4)
+        self.assertFalse(operation.current['contacts']['left_pad_touching'])
 
     def test_run_failed_preflight_never_sends_even_stop_command(self):
         with mock.patch.object(runtime, '_prepare', return_value=({'safe': False}, None)):
@@ -445,6 +499,26 @@ class ValveRuntimeRegression(unittest.TestCase):
         self.assertFalse((self.output / 'result.json').exists())
         self.assertEqual(self.executor.steps, 0)
         self.assert_no_motor_commands()
+
+    def test_preflight_forces_full_open_even_with_legacy_margin(self):
+        with mock.patch.object(self.planner,'plan',wraps=self.planner.plan) as plan:
+            result=runtime.preflight(self.executor,output=self.output,urdf_path='synthetic.urdf',
+                                     policy={'grip_approach_margin_mm':8.})
+        self.assertTrue(result['safe'])
+        self.assertIsNone(plan.call_args.kwargs['approach_open_margin_mm'])
+
+    def test_descent_precedes_closing_and_release_precedes_retreat(self):
+        operation=self.instance();events=[]
+        def grip(closing,**kwargs):events.append(('grip',closing,kwargs.get('maintain_tcp',True)))
+        def stream(rows,phase,**kwargs):
+            events.append(('stream',phase))
+            if phase=='turn':operation.accumulated=90.
+        self.planner.plan_line=mock.Mock(return_value={'waypoints':[{'q':[0.]*6}]})
+        with mock.patch.object(operation,'grip',side_effect=grip),mock.patch.object(operation,'stream',side_effect=stream):
+            result=operation.execute()
+        self.assertTrue(result['success'])
+        self.assertEqual(events,[('grip',False,False),('stream','pre'),('stream','descent'),
+                                 ('grip',True,True),('stream','turn'),('grip',False,True),('stream','retreat')])
 
     def test_tool_backing_override_only_two_positive_clearances(self):
         result = runtime.preflight(self.executor, output=self.output, urdf_path='synthetic.urdf')

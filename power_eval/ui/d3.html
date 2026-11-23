@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>D3 储能旋钮 · RouteManager</title>
+  <link rel="icon" type="image/png" href="/ui/mark.png">
+  <link rel="stylesheet" href="/ui/console.css">
+  <link rel="stylesheet" href="/ui/d3.css">
+  <script src="/ui/d3.js" defer></script>
+</head>
+<body class="workbench-page d3">
+  <a class="skip" href="#setup">跳到运行设置</a>
+  <header class="topbar"><div class="shell masthead">
+    <a class="brand" href="/"><img src="/ui/mark.png" alt="" width="24" height="24">RouteManager</a>
+    <nav class="topnav" aria-label="评测导航">
+      <a href="/">按钮评测</a><a href="/d3" aria-current="page">D3 旋钮</a>
+      <a href="#batches">批次记录</a>
+    </nav>
+  </div></header>
+  <main class="shell">
+    <header class="d3-intro">
+      <div>
+        <h1>D3 储能旋钮</h1>
+        <p>H012 整机驻车，右手将 026 储能开关拧至开档，再松手退出。</p>
+      </div>
+      <details class="d3-delivery" id="delivery">
+        <summary><i class="signal" aria-hidden="true"></i><span id="release" role="status">读取资产状态</span><i class="chevron" aria-hidden="true"></i></summary>
+        <div class="delivery-body">
+          <h2>柜体验收</h2>
+          <p id="release-detail">正在读取模型包。</p>
+          <dl><div><dt>柜体版本</dt><dd id="cabinet-hash">—</dd></div><div><dt>验收记录</dt><dd id="receipt-hash">—</dd></div></dl>
+        </div>
+      </details>
+    </header>
+
+    <div class="d3-desk">
+      <section class="d3-view" aria-labelledby="viewer-title">
+        <header class="view-heading">
+          <h2 id="viewer-title">参考评测取景</h2>
+          <div class="frame-switch" role="group" aria-label="取景时刻">
+            <button type="button" data-frame="initial" aria-pressed="true" disabled>初态</button>
+            <button type="button" data-frame="final" aria-pressed="false" disabled>终态</button>
+          </div>
+        </header>
+        <div class="contact-sheet">
+          <figure class="main-frame">
+            <a id="frame-link" hidden title="查看相机原图">
+              <img id="scene-image" width="640" height="480" alt="">
+            </a>
+            <p id="scene-empty" role="status">正在查找参考评测图像…</p>
+          </figure>
+          <div class="view-rail" role="group" aria-label="相机视角">
+            <button type="button" data-camera="wrist" aria-pressed="true" disabled>
+              <img width="120" height="90" alt="" hidden><span>右腕</span>
+            </button>
+            <button type="button" data-camera="chest" aria-pressed="false" disabled>
+              <img width="120" height="90" alt="" hidden><span>胸部</span>
+            </button>
+          </div>
+        </div>
+        <div class="view-caption"><span id="frame-caption" aria-live="polite">参考评测存档</span><a id="scene-report" hidden>来源报告</a></div>
+        <dl class="task-spec">
+          <div><dt>026 目标转角</dt><dd>0° <span>→</span> <b id="goal">—</b>°</dd></div>
+          <div><dt>018 储能灯</dt><dd>灭 <span>→</span> 亮</dd></div>
+          <div><dt>接触判定</dt><dd>双指带载，松手持档</dd></div>
+        </dl>
+      </section>
+
+      <div class="settings-column"><section class="d3-settings" aria-labelledby="settings-title">
+        <h2 id="settings-title">运行设置</h2>
+        <form id="setup">
+          <fieldset class="mode-field"><legend>运行模式</legend>
+            <div class="mode-choices">
+              <label><input type="radio" name="mode" value="eval" checked><span>仿真评测</span></label>
+              <label><input type="radio" name="mode" value="collect"><span>轨迹采集</span></label>
+            </div>
+          </fieldset>
+          <label class="d3-field">策略<select name="policy"><option value="reference">接触参考脚本</option><option value="hold">静止负对照</option><option value="http">HTTP 模型</option><option value="lerobot">LeRobot 权重</option></select></label>
+          <div class="d3-extra" id="http" hidden>
+            <label class="d3-field">服务地址<input name="endpoint" type="url"></label>
+            <label class="d3-field">模型版本<input name="model-id"></label>
+          </div>
+          <label class="d3-field" id="lerobot" hidden>模型目录<input name="checkpoint"></label>
+          <div class="d3-sampling">
+            <label class="d3-field">种子<input name="seeds" aria-describedby="seed-help" placeholder="默认 10 个评测种子"></label>
+            <label class="d3-field">每种子重复<input name="repeats" type="number" min="1" value="1" required></label>
+          </div>
+          <span id="seed-help" class="sr-only">多个种子用空格或逗号分隔。</span>
+          <label class="choice"><input type="checkbox" name="rgb" checked>记录胸部和右腕 RGB</label>
+          <p class="collect-hint" id="collect-hint" hidden></p>
+          <div class="run-submit"><span>计划 <strong id="budget">—</strong> 回合</span><button class="launch" id="launch" disabled>开始评测</button></div>
+        </form>
+      </section>
+      <aside class="pending-run" id="pending-run" hidden aria-label="采集进度">
+        <div><span>当前采集</span><a id="pending-link">查看批次</a></div>
+        <p><strong id="pending-state"></strong><span id="pending-count"></span></p>
+      </aside></div>
+    </div>
+    <p id="message" class="message" role="status" hidden></p>
+
+    <section class="d3-batches" id="batches" aria-labelledby="batch-title">
+      <header><h2 id="batch-title">批次记录</h2><span id="batch-count"></span></header>
+      <div class="batch-scroll" id="batch-table" hidden>
+        <table><thead><tr><th scope="col">批次 / 策略</th><th scope="col">状态</th><th scope="col">已评分 / 计划</th><th scope="col">操作</th></tr></thead><tbody id="runs"></tbody></table>
+      </div>
+      <p id="batch-empty" class="batch-empty">正在读取批次…</p>
+    </section>
+  </main>
+</body>
+</html>

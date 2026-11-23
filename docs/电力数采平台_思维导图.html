@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>电力具身智能数采平台｜思维导图 · 讨论版</title>
+<meta name="description" content="结合 RouteManager、Genie、SimScene 和 Isaac Lab 的电力机器人数据采集、数据治理与统一评测平台规划。">
+<style>
+html,body{margin:0;padding:0;background:#fbfbfd}body{padding:28px;box-sizing:border-box}.document{max-width:1240px;margin:auto} @media(max-width:700px){body{padding:10px}} @page{size:A3 landscape;margin:12mm} @media print{html,body{background:#fff}body{padding:0}.document{max-width:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body><div class="document">
+<div id="power-data-platform" lang="zh-CN" aria-label="电力具身智能数据采集与评测平台思维导图">
+  <style>
+    #power-data-platform {
+      --p-bg:#f5f5f7; --p-paper:#fff; --p-ink:#1d1d1f; --p-sub:#626269;
+      --p-line:#d9d9df; --p-blue:#0066cc; --p-soft:#edf5ff; --p-tint:#f0f0f3;
+      color:var(--p-ink); font:14px/1.65 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+      color-scheme:light; width:100%; isolation:isolate;
+    }
+    #power-data-platform *, #power-data-platform *::before, #power-data-platform *::after { box-sizing:border-box; }
+    #power-data-platform h1, #power-data-platform h2, #power-data-platform h3, #power-data-platform p { margin:0; }
+    #power-data-platform button { font:inherit; cursor:pointer; }
+    #power-data-platform .p-app { background:var(--p-bg); border:1px solid var(--p-line); border-radius:22px; overflow:hidden; }
+    #power-data-platform .p-toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:13px 22px; background:var(--p-paper); border-bottom:1px solid #e7e7eb; }
+    #power-data-platform .p-window { display:flex; gap:6px; padding-right:5px; }
+    #power-data-platform .p-window span { width:9px; height:9px; border-radius:50%; background:#d9d9df; }
+    #power-data-platform .p-brand { font-size:12px; font-weight:600; letter-spacing:.04em; color:var(--p-sub); }
+    #power-data-platform .p-version { margin-left:auto; padding-right:70px; color:var(--p-sub); font-size:11px; }
+    #power-data-platform .p-intro { padding:28px 32px 19px; }
+    #power-data-platform .p-kicker { color:var(--p-blue); font-size:11px; letter-spacing:.13em; font-weight:600; }
+    #power-data-platform h1 { margin-top:7px; font-size:25px; line-height:1.35; letter-spacing:-.035em; font-weight:600; }
+    #power-data-platform .p-subtitle { color:var(--p-sub); margin-top:9px; font-size:12px; max-width:760px; }
+    #power-data-platform .p-goals { display:flex; flex-wrap:wrap; column-gap:25px; row-gap:9px; padding-top:19px; }
+    #power-data-platform .p-goal { color:var(--p-sub); font-size:11px; white-space:nowrap; }
+    #power-data-platform .p-goal strong { color:var(--p-ink); font-size:17px; font-weight:600; letter-spacing:-.02em; margin-right:4px; }
+    #power-data-platform .p-map-head { display:flex; align-items:center; gap:12px; padding:10px 32px 0; color:var(--p-sub); font-size:11px; flex-wrap:wrap; }
+    #power-data-platform .p-segment { display:flex; gap:2px; background:#e9e9ed; border-radius:9px; padding:3px; }
+    #power-data-platform .p-segment button { background:transparent; border:0; border-radius:6px; color:var(--p-sub); font-size:11px; padding:5px 12px; }
+    #power-data-platform .p-segment button[aria-pressed="true"] { background:var(--p-paper); color:var(--p-ink); font-weight:600; }
+    #power-data-platform .p-legend { margin-left:auto; display:flex; align-items:center; gap:7px; }
+    #power-data-platform .p-dot { width:6px; height:6px; display:inline-block; border-radius:50%; background:var(--p-blue); }
+    #power-data-platform .p-map { position:relative; padding:22px 32px 26px; display:grid; grid-template-columns:minmax(0,1fr) 158px minmax(0,1fr); grid-template-rows:repeat(5,minmax(100px,auto)); column-gap:34px; row-gap:12px; align-items:stretch; }
+    #power-data-platform .p-wires { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; overflow:visible; }
+    #power-data-platform .p-wires path { fill:none; stroke:var(--p-line); stroke-width:1.25; }
+    #power-data-platform .p-wires path.p-active { stroke:var(--p-blue); stroke-width:1.6; opacity:.85; }
+    #power-data-platform .p-root { grid-column:2; grid-row:1/6; align-self:center; position:relative; z-index:1; background:var(--p-paper); border:1px solid #d2e5fc; border-radius:23px; padding:23px 11px; text-align:center; }
+    #power-data-platform .p-root-mark { color:var(--p-blue); font-size:11px; letter-spacing:.10em; margin-bottom:10px; }
+    #power-data-platform .p-root h2 { font-size:17px; font-weight:600; line-height:1.6; letter-spacing:-.025em; }
+    #power-data-platform .p-root p { color:var(--p-sub); font-size:11px; margin-top:13px; }
+    #power-data-platform .p-root small { display:block; color:var(--p-blue); font-size:11px; margin-top:16px; }
+    #power-data-platform .p-node { position:relative; z-index:1; width:100%; background:var(--p-paper); color:var(--p-ink); border:1px solid #e3e3e9; border-radius:15px; text-align:left; padding:12px 14px 11px; min-width:0; transition:background .15s,border-color .15s; }
+    #power-data-platform .p-node:hover { background:#fafcff; border-color:#b7d4f8; }
+    #power-data-platform .p-node[aria-pressed="true"] { background:var(--p-soft); border-color:#98c1f1; }
+    #power-data-platform .p-node:focus-visible, #power-data-platform button:focus-visible, #power-data-platform summary:focus-visible { outline:3px solid #70acfc; outline-offset:3px; }
+    #power-data-platform .p-node-top { display:flex; align-items:center; gap:8px; }
+    #power-data-platform .p-number { font-size:11px; font-weight:600; color:#7a7a83; font-variant-numeric:tabular-nums; }
+    #power-data-platform .p-node strong { font-size:13px; font-weight:600; letter-spacing:-.01em; }
+    #power-data-platform .p-priority { font-size:11px; color:var(--p-blue); margin-left:auto; white-space:nowrap; }
+    #power-data-platform .p-node p { font-size:11px; color:#55555e; margin-top:5px; line-height:1.6; }
+    #power-data-platform .p-node .p-node-caption { color:#7b7b84; margin-top:3px; font-size:11px; }
+    #power-data-platform .p-panel { margin:0 22px 22px; padding:22px 24px 24px; background:var(--p-paper); border-radius:17px; border:1px solid #e4e4ea; }
+    #power-data-platform .p-detail-head { display:flex; align-items:flex-start; gap:13px; margin-bottom:18px; }
+    #power-data-platform .p-detail-num { color:var(--p-blue); padding:4px 0; font-size:12px; font-weight:600; }
+    #power-data-platform .p-detail-head h2 { font-size:18px; line-height:1.4; letter-spacing:-.02em; font-weight:600; }
+    #power-data-platform .p-detail-head p { margin-top:5px; color:var(--p-sub); font-size:12px; }
+    #power-data-platform .p-status { margin-left:auto; background:var(--p-tint); border-radius:7px; padding:4px 9px; font-size:11px; color:#5b5b64; white-space:nowrap; }
+    #power-data-platform .p-detail-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:19px 30px; }
+    #power-data-platform .p-detail-section { min-width:0; border-top:1px solid #e9e9ee; padding-top:12px; }
+    #power-data-platform h3 { font-size:12px; font-weight:600; margin-bottom:7px; }
+    #power-data-platform ul { margin:0; padding-left:16px; font-size:12px; color:#55555e; }
+    #power-data-platform li { margin:5px 0 0; padding-left:2px; }
+    #power-data-platform .p-note { margin-top:19px; border-top:1px solid #e9e9ee; padding-top:13px; font-size:11px; color:var(--p-sub); }
+    #power-data-platform .p-note strong { color:var(--p-blue); font-weight:600; margin-right:8px; }
+    #power-data-platform .p-flow { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:7px; padding:0 25px 20px; color:var(--p-sub); font-size:11px; }
+    #power-data-platform .p-flow span { padding:4px 8px; }
+    #power-data-platform .p-flow b { font-weight:400; color:#a0a0a8; }
+    #power-data-platform .p-flow .p-flow-focus { color:var(--p-blue); font-weight:600; }
+    #power-data-platform .p-all { margin:0 22px 22px; }
+    #power-data-platform .p-all article { margin-top:12px; padding:20px 24px; border-radius:15px; background:var(--p-paper); border:1px solid #e3e3e9; }
+    #power-data-platform .p-all .p-detail-head { margin-bottom:14px; }
+    #power-data-platform .p-foundation { padding:18px 32px; border-top:1px solid #e0e0e6; background:#efeff2; font-size:11px; color:#676770; }
+    #power-data-platform .p-foundation strong { color:#45454d; font-weight:600; }
+    #power-data-platform .p-foundation p + p { margin-top:6px; }
+    #power-data-platform .p-source { padding:15px 32px 19px; font-size:11px; color:var(--p-sub); }
+    #power-data-platform .p-source summary { cursor:pointer; color:#676770; }
+    #power-data-platform .p-source ul { margin-top:8px; font-size:11px; }
+    #power-data-platform a { color:var(--p-blue); text-underline-offset:3px; }
+    #power-data-platform [hidden] { display:none !important; }
+    #power-data-platform .p-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+    @media(min-width:1250px) {
+      #power-data-platform .p-map { grid-template-columns:minmax(0,1fr) 190px minmax(0,1fr); column-gap:70px; }
+      #power-data-platform .p-node { padding:14px 18px; }
+      #power-data-platform .p-node strong { font-size:14px; }
+      #power-data-platform .p-node p { font-size:12px; }
+    }
+    @media(max-width:700px) {
+      #power-data-platform .p-intro { padding:24px 20px 16px; }
+      #power-data-platform h1 { font-size:21px; }
+      #power-data-platform .p-toolbar { padding:12px 18px; }
+      #power-data-platform .p-version { padding-right:0; }
+      #power-data-platform .p-map-head { padding:8px 20px 0; }
+      #power-data-platform .p-map { padding:18px 20px 22px; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto; gap:10px; }
+      #power-data-platform .p-root { grid-column:1/-1; grid-row:1; padding:17px 18px; border-radius:16px; }
+      #power-data-platform .p-root h2 { font-size:16px; }
+      #power-data-platform .p-root h2 br { display:none; }
+      #power-data-platform .p-root h2 br::after { content:" "; }
+      #power-data-platform .p-root p { margin-top:6px; }
+      #power-data-platform .p-root small { display:none; }
+      #power-data-platform .p-root-mark { margin-bottom:4px; }
+      #power-data-platform .p-node { grid-column:auto !important; grid-row:auto !important; min-height:119px; padding:12px; }
+      #power-data-platform .p-wires { display:none; }
+      #power-data-platform .p-node strong { font-size:12px; }
+      #power-data-platform .p-node-top { flex-wrap:wrap; gap:5px; }
+      #power-data-platform .p-priority { margin-left:0; }
+      #power-data-platform .p-panel { margin:0 12px 15px; padding:20px 18px; }
+      #power-data-platform .p-detail-grid { grid-template-columns:1fr; gap:15px; }
+      #power-data-platform .p-detail-head { flex-wrap:wrap; gap:8px; }
+      #power-data-platform .p-status { margin-left:24px; }
+      #power-data-platform .p-foundation, #power-data-platform .p-source { padding-left:20px; padding-right:20px; }
+      #power-data-platform .p-all { margin-left:12px; margin-right:12px; }
+      #power-data-platform .p-all article { padding:20px 18px; }
+    }
+    @media(max-width:390px) {
+      #power-data-platform .p-map { grid-template-columns:1fr; }
+      #power-data-platform .p-node { min-height:95px; }
+      #power-data-platform .p-version { width:100%; margin-left:0; }
+      #power-data-platform .p-goals { column-gap:18px; }
+      #power-data-platform .p-legend { margin-left:0; }
+    }
+    @media(prefers-reduced-motion:reduce) { #power-data-platform * { transition:none !important; } }
+    @media print {
+      #power-data-platform .p-map-head, #power-data-platform .p-panel, #power-data-platform .p-source, #power-data-platform .p-foundation { display:none; }
+      #power-data-platform .p-app { border:0; border-radius:0; }
+      #power-data-platform .p-map { grid-template-columns:minmax(0,1fr) 180px minmax(0,1fr); gap:13px 55px; }
+      #power-data-platform .p-node { break-inside:avoid; }
+      #power-data-platform .p-all article { break-inside:avoid; }
+    }
+  </style>
+  <main class="p-app">
+    <div class="p-toolbar">
+      <div class="p-window" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="p-brand">RouteManager · 平台规划</div>
+      <div class="p-version">讨论版 1.0　/　2026.11.10</div>
+    </div>
+    <header class="p-intro">
+      <div class="p-kicker">POWER ROBOTICS · DATA & EVALUATION</div>
+      <h1>电力具身智能 · 数采平台</h1>
+      <p class="p-subtitle">从示教、随机化与并发采集，走向可追溯的数据资产和统一评测。优先建设数据筛选与处理闭环。</p>
+      <div class="p-goals" aria-label="规划目标，不代表已完成采集">
+        <div class="p-goal"><strong>100</strong> 项任务</div>
+        <div class="p-goal"><strong>&gt;10h</strong> 每任务有效数据</div>
+        <div class="p-goal"><strong>1000h+</strong> 总体有效数据</div>
+        <div class="p-goal"><strong>100 / 10</strong> 采集 / 测试种子</div>
+      </div>
+    </header>
+    <div class="p-map-head">
+      <div class="p-segment" aria-label="导图查看方式">
+        <button type="button" id="p-overview-mode" aria-pressed="true">思维导图</button>
+        <button type="button" id="p-full-mode" aria-pressed="false">全部展开</button>
+      </div>
+      <span>选择分支，查看讨论要点</span>
+      <span class="p-legend"><span class="p-dot"></span>筛选与处理优先</span>
+    </div>
+    <section class="p-map" id="p-map" aria-label="平台十个建设分支，选择节点可查看子主题">
+      <svg class="p-wires" id="p-wires" aria-hidden="true"></svg>
+      <div class="p-root" id="p-root">
+        <div class="p-root-mark">DATA PLATFORM</div>
+        <h2>电力机器人<br>数据采集<br>与评测平台</h2>
+        <p>Real → Sim → Real</p>
+        <small>采集 · 治理 · 训练 · 测评</small>
+      </div>
+    </section>
+    <section class="p-panel" id="p-detail" aria-label="选中分支的详细讨论要点"></section>
+    <section class="p-all" id="p-all" aria-label="全部建设要点" hidden></section>
+    <div class="p-sr" id="p-announcement" role="status" aria-live="polite"></div>
+    <div class="p-flow" aria-label="数据与评测闭环">
+      <span>任务与种子</span><b>→</b><span>并发采集</span><b>→</b><span class="p-flow-focus">筛选 · 标注 · 版本</span><b>→</b><span>训练</span><b>→</b><span>统一评测</span><b>→</b><span>失败回流与纠偏</span>
+    </div>
+    <footer class="p-foundation">
+      <p><strong>现有基础</strong>　Isaac Sim 6.2 / Lab 3.0 · 机器人接触采集 · Genie / SimScene 视觉随机化 · HDF5 记录 · PICO VR 示教链路</p>
+      <p><strong>建设边界</strong>　种子配额、六面图片背景、平台级数据治理、LeRobot 统一导出、多机器人实时评测列为规划项。现有并发任务覆盖有限；VR 真实手柄联调待完成。</p>
+    </footer>
+    <details class="p-source">
+      <summary>资料依据与待确认事项</summary>
+      <ul>
+        <li>项目依据：RouteManager README、Genie／SimScene 数采集成、机器人操作数据采集与随机化方案及现有记录器源码，核对日期 2026-11-10。</li>
+        <li>外部参考：<a href="https://github.com/RoboDojo-Benchmark/RoboDojo" target="_blank" rel="noopener noreferrer">RoboDojo 官方仓库</a>；<a href="https://huggingface.co/docs/lerobot/en/lerobot-dataset-v3" target="_blank" rel="noopener noreferrer">LeRobot v3 数据结构</a>；<a href="https://huggingface.co/docs/lerobot/en/using_dataset_tools" target="_blank" rel="noopener noreferrer">LeRobot 数据编辑工具</a>。</li>
+        <li>待确认：天创数据样例与协议、任务清单、相机配置、质量门槛、纠偏配比、实时延迟预算及物理数据保留期限。数值除明确目标与现有采样频率外，均待试点测量。</li>
+      </ul>
+    </details>
+  </main>
+  <script type="application/json" id="p-platform-data">
+  [
+    {
+      "id":"scale","number":"01","title":"任务体系与数据规模","summary":"100 项任务 × 每项 10 小时以上","caption":"按合格、去重后的仿真时长统计","status":"规划目标",
+      "intro":"先定义任务、数据用途与统计口径，再组织种子配额和采集批次。",
+      "groups":[
+        {"title":"电力任务库","items":["围绕按钮、旋钮、压板、阀门及组合操作定义任务；明确对象、初态、目标、阶段和物理成功判据。","按技能与难度分层，配置任务 ID、机器人／资产版本、适用场景和重置条件；100 项是建设目标。"]},
+        {"title":"有效时长口径","items":["每任务有效数据 >10h，总量 >1000h；分别报告原始、质检合格、选入训练和排除的时长。","采用仿真时间／传感器时间计时，不按等待或落盘的墙钟时间累计；多相机不重复计时，重复回放和视觉重渲染另计。"]},
+        {"title":"种子与覆盖配额","items":["每任务起步设置 100 个采集种子、10 个独立测试种子；验证集另设种子，测试集冻结且不参与调参。","按任务 × 种子 × 场景 × 操作阶段追踪覆盖；同源轨迹、重渲染及纠偏派生数据按组划分，避免跨集合泄漏。"]},
+        {"title":"容量与达标统计","items":["1000h × 3600 × 30Hz = 1.08 亿个训练时刻／相机；多相机图像量按路数计算，存储按实测码率与通道估算。","原始采集配额按实测有效率反推；失败、中断及纠偏样本单列，不用长时间静止或重复片段补足时长。"]}
+      ],
+      "decision":"明确任务目录、有效时长定义和场景覆盖下限；100 / 10 为起步配额，不等于 100 / 10 条回合。"
+    },
+    {
+      "id":"collection","number":"02","title":"示教与并发采集","summary":"保留采集引擎，增加任务编排","caption":"自动接触执行 · VR 示教 · 人工纠偏","status":"已有基础＋扩建",
+      "intro":"离线采集不要求实时完成，以合格数据产出和可恢复执行为调度目标。",
+      "groups":[
+        {"title":"三类数据入口","items":["复用已有机器人真实接触动作和 Isaac Lab 并行环境；VR 示教与后续人工接管纠偏统一进入回合记录。","记录示教者、策略／脚本版本、控制来源及接管区间；机构直接施力数据保持 fixture_effort 标识，与 robot_contact 分开使用。"]},
+        {"title":"平台外层编排","items":["不替换数采引擎；新增任务队列，将任务、种子、场景版本、回合配额派发给现有 worker。","支持多环境／多进程及后续多机 worker；每个作业使用唯一输出和独立随机数流，避免并发覆盖或重复记账。"]},
+        {"title":"离线并发策略","items":["依据显存、相机数量、编码和磁盘吞吐确定并发数；慢于实时可以接受，仿真步长及数据时间语义保持一致。","暂停桌面预览、降低监看频率、异步编码按需配置；背压时减慢仿真或明确记录丢帧，不隐式丢弃数据。"]},
+        {"title":"执行与回收","items":["回合状态覆盖排队、运行、落盘、质检、完成、失败和中断；重试使用 attempt_id，防止重复计入时长。","停止后保留已有证据；按明确重置点启动新回合。统计合格回合／小时、有效数据小时／墙钟小时和失败原因。"]}
+      ],
+      "decision":"先将已验收任务封装成统一 worker 接口，再扩展任务数量和并发规模。"
+    },
+    {
+      "id":"randomization","number":"03","title":"场景生成与随机化","summary":"Genie / SimScene ＋ 六面图片背景","caption":"独立种子 · 场景版本 · 实际参数追溯","status":"基础已有／图片方案待建",
+      "intro":"分开管理外观、几何和物理变化，逐层验证其对真实接触任务的影响。",
+      "groups":[
+        {"title":"六面体图片背景","items":["机器人及真实三维操作工位位于六面体内，以工厂图片填充朝内的六面；背景作为视觉层，不赋予工作区碰撞语义。","优先由同一拍摄点全景生成六面贴图；普通图片裁剪须校验透视、接缝、地面／墙面尺度与曝光，不能默认构成一致 cubemap。"]},
+        {"title":"图片方案适用范围","items":["静态或小范围视点可用于外观扰动；平面贴图无法提供正确视差、近景遮挡与接触几何，大范围移动需三维场景或分区重建。","六面图片只承担视觉背景；照明单独配置并记录。目标设备、操作面、近场障碍及物理交互保留可验证的三维资产。"]},
+        {"title":"复用 Genie 与 SimScene","items":["沿用已有自然语言资产选择、Genie 布局及 SimScene 方案编辑和版本管理；当前生成范围为已有资产组合。","在相同任务语义下随机背景、地面、光照和允许的材质；位置、初态与物理变化需重新通过可达性、碰撞及接触验收。"]},
+        {"title":"随机化可复现","items":["派生任务／环境／回合／因素子种子，保存分布版本、实际采样值、资产 hash、图片来源、裁剪和投影参数。","训练与测试隔离种子，并按需要隔离背景来源和资产；LLM 输出必须保存方案，不能只用种子声称可复现。"]}
+      ],
+      "decision":"先比较六面图片与三维背景的视觉收益和成本；严格保护按钮颜色、文字、档位等任务语义。"
+    },
+    {
+      "id":"inference","number":"04","title":"多机器人实时推理","summary":"同一场景，多台机器人同时操作","caption":"独立策略闭环 · 共享场景与物理时钟","status":"规划专项",
+      "intro":"实时要求作用于观测—推理—动作闭环，独立于允许慢于实时的离线采集。",
+      "groups":[
+        {"title":"同场景协同运行","items":["同一权威仿真世界管理多台机器人、共享对象和相互碰撞；每台机器人有独立 robot_id、控制器、相机及 TF 命名空间。","评估互相遮挡、路径冲突、共享对象与任务协作；不以相互独立的场景副本代替同场景多机器人实验。"]},
+        {"title":"推理服务与动作归属","items":["统一策略接口，按机器人分发观测和回收动作；可评估批量推理、异步服务和跨计算节点部署。","动作带 robot_id、观测时间、序号和有效期；每台机器人只接受一个当前控制来源，过期、乱序和超时动作按协议处理。"]},
+        {"title":"渲染引擎适配与改造","items":["测量各相机与机器人数量下的渲染／读回／编码开销，优先评估资产共享、平铺相机、LOD 和视觉效果配置。","需要进一步改造或切换渲染后端时，独立核验材质、遮挡、标定与时序一致性；不得仅以配置名或 GPU 模式推断实时性能。"]},
+        {"title":"实时验收指标","items":["分别测量渲染 FPS、观测新鲜度、推理与端到端延迟 P50/P95、动作更新率、丢帧和超时比例。","在所有机器人真实同时运行时测量资源与成功率；根据任务设定延迟预算，30Hz 落盘不等同于 30Hz 推理或控制。"]}
+      ],
+      "decision":"先确定机器人数量、相机规格及延迟预算，再确定渲染改造边界和部署方式。"
+    },
+    {
+      "id":"representation","number":"05","title":"数据规范与表示","summary":"state · TF 树 · joint / EE action","caption":"原始数据保真，训练表示通过适配生成","status":"契约需统一",
+      "intro":"统一语义、坐标与时间，比统一数组长度更重要；同一回合可导出多种训练表示。",
+      "groups":[
+        {"title":"state 与稳定身份","items":["记录实际关节位置／速度、可用的力矩、夹爪、底盘、TCP、目标机构及接触反馈；指令目标与实测状态分列。","episode_uid 与 sample_uid 稳定不变；同时记录 robot_id、joint_names、有效掩码、schema_version 和执行模式，未知量不伪造为零。"]},
+        {"title":"TF 树与标定","items":["明确 world → base → arm → flange → TCP 及各 camera 的 frame_id、父子关系、静态标定和带时间的动态变换。","单位采用米／弧度／秒；明示右手系、轴向、矩阵约定和四元数顺序；保存 URDF、TCP、相机内外参及标定版本。"]},
+        {"title":"关节与末端 action","items":["保留实际下发的原始命令；区分 joint position／velocity 与 EE absolute／delta，注明控制模式、参考坐标系、持续时间和生效时刻。","关节顺序、末端姿态表示及夹爪转换必须版本化；睿尔曼夹爪 1～1000 原始语义保留，转换结果另列，不能把反馈当作命令。"]},
+        {"title":"天创数据适配","items":["取得天创真实数据样例和协议后，逐字段确认 state、action、TF、单位、坐标、频率与控制含义，建立映射表。","原始表示与规范表示同时留存；用往返转换、FK／TCP 对照和同一回合回放验证，不能仅凭维度一致认定兼容。"]}
+      ],
+      "decision":"天创协议和样例尚未提供，本图不预设其字段与坐标；训练前冻结正式数据字典。"
+    },
+    {
+      "id":"timing","number":"06","title":"帧率与时间对齐","summary":"30Hz 落盘，保留原生时间证据","caption":"缺帧 · 冻结 · 延迟 · 动作生效分开检查","status":"已有记录／统一验收待建",
+      "intro":"明确物理、控制、成像、落盘和推理五种频率，避免时间关系被导出过程改变。",
+      "groups":[
+        {"title":"频率契约","items":["训练样本目标 30Hz，即约 33.33ms 间隔；现有人形阀门 Lab 以 240Hz 记录物理状态与控制，RGB 为 30Hz。","保留原生频率与时间戳；其它任务按实际配置声明。离线慢速运行仍按仿真时间采样，不按墙钟补帧。"]},
+        {"title":"观测与动作的因果关系","items":["统一记录采集／曝光、渲染、接收、命令提交与生效时间，绑定图像 frame_id 和状态索引。","定义 observation(t) → action 生效区间 → next_state；原生 1/240s 转移不能直接伪装成相邻 1/30s 训练转移。"]},
+        {"title":"缺失与冻结处理","items":["检查各相机预期帧数、时间单调性、帧号、黑帧、解码、重复时间和异常冻结；静态画面相似本身不等于故障。","缺失帧保留 valid_mask、gap 及原因；不得用上一帧或黑图冒充有效新帧。多相机分别统计完整率与时间偏差。"]},
+        {"title":"重采样与验收","items":["统一时间轴生成训练视图；状态插值、动作保持／聚合和图像选择各有明确规则，禁止跨重置、跳变和缺口插值。","记录对齐误差分布和最差值；容差由相机与任务验证确定，关键接触区间单独审查，导出后再次解码并核对索引。"]}
+      ],
+      "decision":"30Hz 是数据输出目标；帧间隔容差、缺帧上限和多相机对齐阈值需通过试点确定。"
+    },
+    {
+      "id":"quality","number":"07","title":"筛选处理与精细标注","summary":"自动质检 → 分层筛选 → 人工复核","caption":"重点：数据可用性与任务结果独立判定","status":"优先建设",
+      "intro":"目标是获得可解释、可追溯、包含恢复与纠偏的训练数据，而非只保留成功回合。",
+      "groups":[
+        {"title":"分层质量门控","items":["入库先验结构／字段／NaN／单位，再验图像完整性、时间对齐、运动连续性、实际接触和任务语义；输出逐项结果及证据。","任务结果与数据质量分开：成功回合也可能因缺帧不可用，失败回合也可能保留有价值的恢复、识别和纠偏片段。"]},
+        {"title":"筛选与处理流水线","items":["执行去重、静止与无效等待识别、阶段切分、异常定位、任务／场景覆盖平衡；每条规则版本化，保存输入与排除原因。","按回合和时间片段复核 RGB、状态、action、TF 与接触曲线；原始数据只读，剪辑、重采样及特征转换产出派生版本。"]},
+        {"title":"结果、过程与成功细分","items":["结果统一为成功／部分完成／失败／中断／未标注；另标首次完成、重试后完成、纠偏后完成、完成时间及动作精度。","逐阶段标注接近、接触、操作、释放与退出；细化误触、滑移、超调、目标变化、停稳及安全退出，判据由任务协议定义。"]},
+        {"title":"纠偏与审核闭环","items":["记录策略失误点、人工接管起止、原策略命令、实际执行命令、纠正方向和恢复结果；区分专家示范、策略执行与人工纠偏来源。","支持审核状态、标注者、置信度、分歧复核和版本；按失误类别回流采集与训练，纠偏样本占比通过对比实验决定。"]}
+      ],
+      "decision":"先建设统一质检报告、可视化片段复核及阶段／纠偏标注，再扩充到千小时规模。"
+    },
+    {
+      "id":"lifecycle","number":"08","title":"数据版本与安全删除","summary":"稳定 UID ＋ 逻辑排除 ＋ 版本重建","caption":"LeRobot / HDF5 删除后同步验证引用","status":"治理能力待建",
+      "intro":"默认以完整回合管理数据，物理文件位置和导出索引不能承担永久数据身份。",
+      "groups":[
+        {"title":"分层管理与逻辑删除","items":["分为原始层、处理层和发布层；不可变数据＋manifest 记录 UID、来源、hash、规则、版本及训练使用关系。","删除先标记 excluded／tombstone，使新训练视图立即排除；旧发布版本保持可追溯。物理清理需按保留策略审计全部引用和副本。"]},
+        {"title":"LeRobot 回合删除","items":["按实际格式版本使用官方数据工具生成新数据集；v3 的 Parquet／MP4 可共享多个回合，禁止按文件名直接删一个文件。","同步重建 episode／frame／global index、回合边界、视频片段映射、元数据与统计；保留 source_episode_uid 对照，并用目标版本读取验证。"]},
+        {"title":"HDF5 回合删除","items":["先识别实际 schema：每回合独立 group 可排除整组；扁平数组须按同一保留集合重写全部通道、offsets、索引与外部视频引用。","优先复制保留回合到新文件并验证后发布；删除 group 不保证文件变小，空间回收需重写／repack，备份与引用也要纳入管理。"]},
+        {"title":"单帧删除与防错位","items":["优先标无效或切分连续子回合；只删一行 state／一帧视频会破坏对齐，跨缺口拼接还会制造不存在的动作转移。","统一重建所有关联通道、时间与转移关系，检查长度、UID、边界、视频解码和跨格式读回；新版本验证通过后再原子切换引用。"]}
+      ],
+      "decision":"平台删除入口以 episode_uid／sample_uid 为准。逻辑排除不等于物理擦除；两者分别记录状态和审计证据。"
+    },
+    {
+      "id":"benchmark","number":"09","title":"电力场景统一评测","summary":"参考 RoboDojo，建立领域测试协议","caption":"视觉 · 语义 · 几何 · 长程 · 恢复泛化","status":"规划建设",
+      "intro":"借鉴通用测评的任务协议与策略接口，建设独立、可复现的电力场景评测体系。",
+      "groups":[
+        {"title":"统一评测入口","items":["参考 RoboDojo 的种子场景、标准化策略接口、分能力评测和汇总报告；评测套件、资产、初态、预算及判据全部版本化。","建立电力任务集与 reset／observation／action／step／judge 契约；策略经适配器接入，同一任务不因模型不同改变规则。"]},
+        {"title":"任务与安全维度","items":["覆盖按钮、旋钮、压板、阀门及多阶段组合，评估目标选择、操作精度、完成保持、释放退出和长程顺序。","同时报告误触、非预期接触、人工干预、重试、超时和恢复；以物理反馈及审计证据判定完成，不只依赖模型自述。"]},
+        {"title":"模型语义泛化","items":["分别测试同义改写、未见对象名称、属性／空间关系、多步组合和开放指令；使用相同视觉场景配不同指令，检验是否理解语义。","建立视觉、语义、几何及组合留出集；按指令模板族和对象／场景划分，不能仅用更换背景或测试种子宣称语义泛化。"]},
+        {"title":"可比报告与可信度","items":["报告每任务及任务宏平均成功率、阶段通过率、精度、恢复率、时延和质量指标，同时公开试次数与置信区间。","10 个测试种子用于起步验证，重复试验并按统计稳定性扩样；自建电力分数不能直接等同 RoboDojo 官方榜单分数。"]}
+      ],
+      "decision":"冻结测试集和任务判据，保留独立验证集调参；先实现统一协议，再扩展模型数量。"
+    },
+    {
+      "id":"experiments","number":"10","title":"对比实验与效果闭环","summary":"采集方式 → 数据质量 → 推理效果","caption":"统一预算与测试集，避免多因素混淆","status":"试点设计",
+      "intro":"分别测量背景方式、初态变化、纠偏与数据处理的贡献，结果以实际训练和评测为准。",
+      "groups":[
+        {"title":"采集方式主对照","items":["A：现有固定场景自动接触；B：A＋六面图片／光照；C：A＋Genie／SimScene 三维视觉随机化；背景比较尽量匹配内容与其余配置。","D：在 C 上增加已验证初态／布局变化；E：在 C 上加入 VR 示范／纠偏混合。D、E 为独立扩展，分别相对 C 比较。"]},
+        {"title":"质量与表示消融","items":["在同一采集来源内比较基础完整性筛选与新增分层筛选／阶段标注；纠偏比例独立变化，避免把清洗效果和数据来源混为一谈。","joint action 与 EE action 单独作为实验轴，使用相同原始回合及匹配模型条件；记录转换和执行器差异，不能直接混合成一项结论。"]},
+        {"title":"公平性与核心指标","items":["固定模型与初始化、训练预算、合格样本预算、相机、测试集及随机种子；记录重复训练差异，吞吐另行报告。","同时比较质检通过率、去重后多样性、有效小时／成本，以及未见场景成功率、语义泛化、恢复率和实时端到端延迟。"]},
+        {"title":"分阶段验收与回流","items":["阶段一：冻结数据契约并完成单任务完整闭环；阶段二：小批对照验证筛选与随机化；阶段三：多任务并发和多机器人实时评测。","阶段四：逐任务扩充有效时长至总体千小时目标；按评测失败分布补采，发布数据／模型／评测版本关联报告。"]}
+      ],
+      "decision":"先得到可解释的小规模实验结果，再扩规模；未完成实验的收益与吞吐不作承诺。"
+    }
+  ]
+  </script>
+  <script>
+  (() => {
+    const root = document.getElementById("power-data-platform");
+    const nodes = JSON.parse(root.querySelector("#p-platform-data").textContent);
+    const map = root.querySelector("#p-map");
+    const wire = root.querySelector("#p-wires");
+    const center = root.querySelector("#p-root");
+    const panel = root.querySelector("#p-detail");
+    const allPanel = root.querySelector("#p-all");
+    const overviewButton = root.querySelector("#p-overview-mode");
+    const fullButton = root.querySelector("#p-full-mode");
+    const announcement = root.querySelector("#p-announcement");
+    const nodeButtons = new Map();
+    let selected = "quality";
+    let expanded = false;
+    function make(tag, className, content) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (content !== undefined) element.textContent = content;
+      return element;
+    }
+    function detail(node) {
+      const container = document.createDocumentFragment();
+      const head = make("div", "p-detail-head");
+      head.append(make("div", "p-detail-num", node.number));
+      const titles = make("div");
+      titles.append(make("h2", "", node.title), make("p", "", node.intro));
+      head.append(titles, make("span", "p-status", node.status));
+      container.append(head);
+      const grid = make("div", "p-detail-grid");
+      for (const group of node.groups) {
+        const section = make("section", "p-detail-section");
+        section.append(make("h3", "", group.title));
+        const list = make("ul");
+        for (const item of group.items) list.append(make("li", "", item));
+        section.append(list);
+        grid.append(section);
+      }
+      container.append(grid);
+      const note = make("p", "p-note");
+      note.append(make("strong", "", "建议与待确认"), document.createTextNode(node.decision));
+      container.append(note);
+      return container;
+    }
+    function remember() {
+      if (window.openai && typeof window.openai.setWidgetState === "function") {
+        window.openai.setWidgetState({
+          modelContent:{platform:"电力数采平台",selected_branch:selected},
+          privateContent:{selected:selected,expanded:expanded}
+        }).catch(() => {});
+      }
+    }
+    function drawConnections() {
+      if (expanded || map.clientWidth < 700) return;
+      const mapBox = map.getBoundingClientRect();
+      const centerBox = center.getBoundingClientRect();
+      wire.setAttribute("viewBox", "0 0 " + mapBox.width + " " + mapBox.height);
+      wire.replaceChildren();
+      for (let i=0; i<nodes.length; i++) {
+        const node = nodes[i], button = nodeButtons.get(node.id);
+        const rect = button.getBoundingClientRect();
+        const left = i < 5;
+        const x1 = (left ? centerBox.left : centerBox.right) - mapBox.left;
+        const y1 = centerBox.top + centerBox.height/2 - mapBox.top;
+        const x2 = (left ? rect.right : rect.left) - mapBox.left;
+        const y2 = rect.top + rect.height/2 - mapBox.top;
+        const middle = (x1+x2)/2;
+        const path = document.createElementNS("http://www.w3.org/2000/svg","path");
+        path.setAttribute("d","M "+x1+" "+y1+" C "+middle+" "+y1+", "+middle+" "+y2+", "+x2+" "+y2);
+        if (node.id===selected) path.classList.add("p-active");
+        path.dataset.branch = node.id;
+        wire.append(path);
+      }
+    }
+    function select(id, persist) {
+      const node = nodes.find(item=>item.id===id);
+      if (!node) return;
+      selected = id;
+      for (const [key,button] of nodeButtons) button.setAttribute("aria-pressed",String(key===id));
+      panel.replaceChildren(detail(node));
+      announcement.textContent = "已展开：" + node.title;
+      drawConnections();
+      if (persist) remember();
+    }
+    function setExpanded(value, persist) {
+      expanded = Boolean(value);
+      map.hidden = expanded;
+      panel.hidden = expanded;
+      allPanel.hidden = !expanded;
+      overviewButton.setAttribute("aria-pressed",String(!expanded));
+      fullButton.setAttribute("aria-pressed",String(expanded));
+      requestAnimationFrame(drawConnections);
+      if (persist) remember();
+    }
+    for (let i=0;i<nodes.length;i++) {
+      const node = nodes[i];
+      const button = make("button","p-node");
+      button.type = "button";
+      button.id = "p-node-" + node.id;
+      button.style.gridColumn = i<5 ? "1" : "3";
+      button.style.gridRow = String(i%5+1);
+      button.setAttribute("aria-controls","p-detail");
+      button.setAttribute("aria-label",node.number + " " + node.title + "，" + node.summary);
+      button.setAttribute("aria-pressed","false");
+      const heading = make("div","p-node-top");
+      heading.append(make("span","p-number",node.number),make("strong","",node.title));
+      if (node.id==="quality") heading.append(make("span","p-priority","重点"));
+      button.append(heading,make("p","",node.summary),make("p","p-node-caption",node.caption));
+      button.addEventListener("click",()=>select(node.id,true));
+      nodeButtons.set(node.id,button);
+      map.append(button);
+      const article = make("article");
+      article.append(detail(node));
+      allPanel.append(article);
+    }
+    overviewButton.addEventListener("click",()=>setExpanded(false,true));
+    fullButton.addEventListener("click",()=>setExpanded(true,true));
+    function restore(state) {
+      const saved = state && state.privateContent ? state.privateContent : state;
+      if (saved && nodes.some(node=>node.id===saved.selected)) selected=saved.selected;
+      if (saved && typeof saved.expanded==="boolean") expanded=saved.expanded;
+      select(selected,false);
+      setExpanded(expanded,false);
+    }
+    restore(window.openai && window.openai.widgetState);
+    window.addEventListener("openai:set_globals",event=>{
+      const state = event.detail && event.detail.globals && event.detail.globals.widgetState;
+      if (state) restore(state);
+    });
+    const observer = new ResizeObserver(()=>requestAnimationFrame(drawConnections));
+    observer.observe(map);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawConnections);
+    window.addEventListener("resize",drawConnections);
+    requestAnimationFrame(drawConnections);
+  })();
+  </script>
+</div>
+
+</div></body></html>

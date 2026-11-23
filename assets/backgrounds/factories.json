@@ -1,0 +1,112 @@
+{
+  "schema_version": 3,
+  "source": "NVIDIA Isaac 6.2网格资产，经SimScene发现；本地缓存组合为不同工厂背景，种子控制设备/箱体组合与布局。",
+  "base_url": "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.2/Isaac/Environments/Simple_Warehouse/Props/",
+  "parts": [
+    "SM_WallA_6M.usd",
+    "SM_WallB_6M.usd",
+    "SM_PillarA_9M.usd",
+    "SM_BeamA_9M.usd",
+    "SM_RackFrame_03.usd",
+    "SM_RackShelf_01.usd",
+    "SM_CardBoxA_02.usd",
+    "SM_CardBoxA_01.usd",
+    "SM_CardBoxD_01.usd",
+    "SM_CardBoxD_02.usd",
+    "SM_CardBoxD_03.usd",
+    "SM_CardBoxD_04.usd",
+    "SM_CardBoxD_05.usd",
+    "SM_CratePlastic_A_01.usd",
+    "SM_CratePlastic_A_02.usd",
+    "SM_CratePlastic_B_01.usd",
+    "SM_CratePlastic_C_01.usd",
+    "SM_PaletteA_01.usd",
+    "SM_PaletteA_02.usd",
+    "SM_PushcartA_02.usd",
+    "SM_FuseBox_01.usd",
+    "SM_FuseBox_04.usd",
+    "SM_FireExtinguisher_02.usd",
+    "SM_WallWire_02.usd",
+    "SM_WallWire_03.usd",
+    "SM_WallWire_06.usd",
+    "SM_WallWire_07.usd",
+    "SM_SignA_02.usd",
+    "SM_SignB_02.usd",
+    "SM_SignB_11.usd",
+    "SM_floor02.usd"
+  ],
+  "scenes": [
+    {
+      "id": "nv_workshop",
+      "label": "NVIDIA 装配车间"
+    },
+    {
+      "id": "nv_warehouse",
+      "label": "NVIDIA 仓储货架"
+    },
+    {
+      "id": "nv_sorting",
+      "label": "NVIDIA 输送分拣"
+    },
+    {
+      "id": "nv_packing",
+      "label": "NVIDIA 包装工作站"
+    },
+    {
+      "id": "nv_logistics",
+      "label": "NVIDIA 周转物流"
+    },
+    {
+      "id": "nv_service",
+      "label": "NVIDIA 配电检修"
+    }
+  ],
+  "license": "NVIDIA资产沿用原始条款；源码只登记链接和处理代码，模型纹理缓存不上传。",
+  "excluded": "用户工厂扫描/NuRec暂时停用；保留失败证据。",
+  "extra_parts": [
+    {
+      "name": "ConveyorBelt_A05.usd",
+      "url": "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.2/Isaac/Props/Conveyors/ConveyorBelt_A05.usd"
+    },
+    {
+      "name": "ConveyorBelt_A06.usd",
+      "url": "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.2/Isaac/Props/Conveyors/ConveyorBelt_A06.usd"
+    },
+    {
+      "name": "ConveyorBelt_A20.usd",
+      "url": "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.2/Isaac/Props/Conveyors/ConveyorBelt_A20.usd"
+    },
+    {
+      "name": "packing_table.usd",
+      "url": "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.2/Isaac/Props/PackingTable/packing_table.usd",
+      "meters_per_unit": 1.0,
+      "unit_evidence": "SimScene maintenance_workbench配方已核对：组件内有0.01缩放，装配平移已为米；根缺少单位，按1米坐标解释，尺寸约2.47 x 0.78 x 1.08米"
+    },
+    {
+      "name": "dolly.usd",
+      "url": "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.2/Isaac/Props/Dolly/dolly.usd"
+    },
+    {
+      "name": "pallet_holder.usd",
+      "url": "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.2/Isaac/Props/Pallet/pallet_holder.usd"
+    }
+  ],
+  "floors": [
+    {
+      "id": "concrete",
+      "label": "混凝土地坪"
+    },
+    {
+      "id": "epoxy",
+      "label": "环氧地坪"
+    },
+    {
+      "id": "tiles",
+      "label": "工业地砖"
+    },
+    {
+      "id": "marked",
+      "label": "通道标线地坪"
+    }
+  ]
+}

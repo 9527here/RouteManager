@@ -27,5 +27,11 @@
   "asset_facing_policy": "胸部正面垂直朝向柜门/面板；手动横移仍固定起始车身朝向",
   "steering_speed_reference": "仿真参考1.2rad/s，按实际URDF转向上限再限幅；待实测",
   "automatic_recovery_max_attempts": 1,
-  "automatic_recovery_reference": "走位/转舵受阻先停稳，沿当前轮向寻找10～25厘米最短安全退出；资产操作重试，手动横移退离后结束；仿真参考"
+  "automatic_recovery_reference": "走位/转舵受阻先停稳，沿当前轮向寻找10～25厘米最短安全退出；资产操作重试，手动横移退离后结束；仿真参考",
+  "operation_reuse_xy_tolerance_m": 0.05,
+  "operation_reuse_reference": "仿真参考：已在操作区5厘米/3度内时，以实际停稳及全身/手部净空判定复用；新走位仍按2度对正，人形动作在当前位姿重算IK，待实测",
+  "operation_reuse_yaw_tolerance_deg": 3.0,
+  "navigation_checkpoint_spacing_m": 0.8,
+  "navigation_heading_checkpoint_deg": 1.0,
+  "navigation_checkpoint_reference": "仿真参考：长资产走位每0.8m停稳检查，累计面朝误差超过1度时独立对正；平移段仍wz=0，手动横移不插入转向，待实测"
 }

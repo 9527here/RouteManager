@@ -66,10 +66,18 @@ def preview(scene_id):
     folder.mkdir(parents=True, exist_ok=True)
     destination = folder / 'scene.usda'
     exported = export_scene(scene, destination) if not destination.exists() else {'path': str(destination), 'reused': True}
-    return {'scene_id': scene_id, 'revision': scene['revision'], 'spec_sha256': digest,
+    from simscene_recipes import origin_for_scene
+    origin = origin_for_scene(SceneStore(), scene)
+    snapshot = folder / 'spec.json'
+    snapshot.write_text(json.dumps(scene, ensure_ascii=False, indent=2) + '\n')
+    result = {'scene_id': scene_id, 'revision': scene['revision'], 'spec_sha256': digest,
             'export': exported, 'measurement': measure(scene, list(scene['objects'])),
             'asset_root_hashes': roots, 'dependency_policy': 'external files, not snapshotted',
-            'applied_to_live_scene': False, 'physics_validation': 'not run'}
+            'applied_to_live_scene': False, 'physics_validation': 'not run',
+            'scene_snapshot': str(snapshot), 'provenance': origin,
+            'object_specs': scene['objects']}
+    (folder / 'preview.json').write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
+    return result
 
 
 def install_tools():
@@ -91,18 +99,29 @@ def install_tools():
         return preview(scene_id)
 
     @official.threaded_tool()
-    def attached_scene_import(scene_id: str, expected_stage: str, expected_revision: int) -> dict:
+    def attached_scene_from_genie(plan_path: str, scene_id: str = '') -> dict:
+        """把 Genie 已生成背景转换为可逐物体编辑的 SimScene 方案；只读预检当前会话，不应用场景。"""
+        from simscene_recipes import from_genie
+        return from_genie(plan_path, scene_id)
+
+    @official.threaded_tool()
+    def attached_scene_import(scene_id: str, expected_stage: str, expected_revision: int,
+                              expected_session: str | None = None,
+                              activate_for_collection: bool = False) -> dict:
         """把已预览的静态视觉层附着当前暂停会话。要求场景身份/版本一致，保护现有机器人与巡检区域。"""
         plan = preview(scene_id)
         if plan['revision'] != expected_revision:
             raise ValueError('SimScene版本已改变，请重新预览')
         return live('attach', scene_id=scene_id, source=plan['export']['path'],
-                    expected_stage=expected_stage, output=str(OUTPUT))
+                    expected_stage=expected_stage, expected_session=expected_session, output=str(OUTPUT),
+                    metadata={key: plan[key] for key in ('scene_id', 'revision', 'spec_sha256',
+                        'asset_root_hashes', 'scene_snapshot', 'provenance', 'object_specs')},
+                    activate_for_collection=activate_for_collection)
 
     @official.threaded_tool()
-    def attached_scene_remove(scene_id: str, expected_stage: str) -> dict:
+    def attached_scene_remove(scene_id: str, expected_stage: str, expected_session: str | None = None) -> dict:
         """移除本适配器拥有的静态覆盖层；须暂停，会验证原生反馈和目标保留，不reset。"""
-        return live('remove', scene_id=scene_id, expected_stage=expected_stage)
+        return live('remove', scene_id=scene_id, expected_stage=expected_stage, expected_session=expected_session)
 
     return official.server
 

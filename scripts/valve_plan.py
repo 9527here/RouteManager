@@ -437,13 +437,9 @@ class ValvePlanner:
                 pre = center + clearance * axis
                 if grasp_width >= gripper_model.STROKE_MM:
                     raise PlanningError('当前夹持方向支撑宽超过标定净开口')
-                # 改预张开量必须连同TCP漂移、mimic与整段避碰一起规划，不能只改执行刻度。
-                # 已有接触的入口仍先全开，避免把恢复松爪误变成继续收紧。
-                contacts = snapshot.get('contacts', {})
-                occupied = contacts.get('left_pad_touching') or contacts.get('right_pad_touching')
-                position_approach = (1000. if approach_open_margin_mm is None or occupied else
-                                     float(np.clip(1. + 999. * (grasp_width + approach_open_margin_mm)
-                                                   / gripper_model.STROKE_MM, 1., 1000.)))
+                # 用户要求悬停和下降时不预收拢；全开TCP与完整指爪几何用于全部接近预检。
+                # 旧余量参数保留为兼容输入，但不再改变动作或离线预览。
+                position_approach = 1000.
                 off_open = self.tcp_offset(position=position_approach)
                 position_close = (float(np.clip(1. + 999. * grasp_width / gripper_model.STROKE_MM, 1., 1000.))
                                   if close_position is None else close_position)
@@ -489,7 +485,9 @@ class ValvePlanner:
                         "grasp_axial_offset_m": float(grasp_axial_offset_m),
                         "close_position_model": float(position_close), "grasp_support_width_mm": grasp_width,
                         "approach_position_model": position_approach,
-                        "approach_open_margin_mm": approach_open_margin_mm,
+                        "approach_open_margin_mm": None,
+                        "legacy_approach_open_margin_ignored_mm": approach_open_margin_mm,
+                        "approach_gripper_strategy": "fully_open_until_grasp",
                         "radius_based_diameter_mm_not_used_for_parallel_grasp": 2 * radius_mm,
                         "grasp_support": support,
                         "grasp_midpoint_alignment": {'model_inner_face_source': inner_source,

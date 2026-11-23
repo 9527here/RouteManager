@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "container": "geniesim3",
+  "worker_image": "routemanager-genie-worker:local",
+  "llm_backend": "codex",
+  "source_env": "ROUTE_MANAGER_GENIE_SOURCE",
+  "assets_env": "ROUTE_MANAGER_GENIE_ASSETS",
+  "light_profile": {
+    "temperature_ratio": {"mean": 1.0, "std": 0.2, "min": 0.4, "max": 1.6},
+    "intensity_ratio": {"mean": 1.0, "std": 0.3, "min": 0.1, "max": 2.0},
+    "range_source": "Genie Sim omniagent.py；强度增加2倍上限用于本项目视觉采集，均为工程参考"
+  },
+  "layout_profile": {
+    "max_objects": 6,
+    "max_object_extent_m": 0.6,
+    "slot_spacing_m": 0.8,
+    "position_jitter_m": [0.08, 0.08, 0.0],
+    "yaw_jitter_rad": 0.35,
+    "scope": "静态背景物体；不变更当前机器人、目标机构或物理参数"
+  }
+}

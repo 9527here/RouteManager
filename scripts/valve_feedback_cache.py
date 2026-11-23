@@ -35,6 +35,11 @@ class SceneGuard:
     def changed(self, notice, sender):
         if self.reason is not None:return
         paths = list(notice.GetResyncedPaths())
+        # Kit 首次旋转视口会新建该纯视口属性并发 property resync。
+        # 只放行已知非物理相机的这一属性；prim/API/碰撞拓扑变化仍必须中止。
+        paths = [path for path in paths if not (
+            getattr(path, 'IsPropertyPath', lambda: False)() and
+            str(path.GetPrimPath()) in self.camera_paths and path.name == 'omni:kit:centerOfInterest')]
         if paths:
             self.reason = '场景拓扑改变: ' + str(paths[0]);return
         safe_paths = getattr(self, '_safe_paths', None)
@@ -59,13 +64,13 @@ class FeedbackReader:
         import omni.usd
         import omni.physx
         from pxr import UsdPhysics
-        from isaacsim.core.simulation_manager import SimulationManager
         self.executor, self.valve_root = executor, valve_root
         self.stage = omni.usd.get_context().get_stage()
         self.guard = SceneGuard(self.stage)
         try:
             self.template = copy.deepcopy(template)
-            self.interface = omni.physx.get_physx_interface()
+            self.interface = getattr(executor,'_physics_interface',None)
+            if self.interface is None:self.interface = omni.physx.get_physx_interface()
             self.paths = [str(p) for p in executor.articulation._physics_view.link_paths[0]]
             self.index = {p.rsplit('/', 1)[-1]:i for i,p in enumerate(self.paths)}
             self.names = list(executor.articulation.dof_names)
@@ -80,10 +85,16 @@ class FeedbackReader:
             self.axis = np.eye(3)['XYZ'.index(template['wheel_joint']['axis_token'])]
             self.pad_points = {s:[np.asarray(x['support_vertices_local_m']) for x in template['state']['sides'][s]['pad_support_sources']] for s in ('left','right')}
             needed = sorted(self.guard.rigid_paths - set(self.paths))
+            scope=getattr(executor,'_lab_environment_scope',None)
+            if scope is not None:needed=[p for p in needed if scope.contains(p)]
             self.rigid_view = None
             self.rigid_indices = {}
             if needed:
-                self.rigid_view = SimulationManager.get_physics_sim_view().create_rigid_body_view(needed)
+                simulation_view = getattr(executor,'_physics_sim_view',None)
+                if simulation_view is None:
+                    from isaacsim.core.simulation_manager import SimulationManager
+                    simulation_view = SimulationManager.get_physics_sim_view()
+                self.rigid_view = simulation_view.create_rigid_body_view(needed)
                 self.rigid_indices = {str(p):i for i,p in enumerate(self.rigid_view.prim_paths)}
             self.robot_transforms = None
             self.rigid_poses = {}
@@ -105,6 +116,15 @@ class FeedbackReader:
             e.world.pause();raise
         e._require_robot()
         art = e.articulation
+        scope=getattr(e,'_lab_environment_scope',None)
+        if scope is not None:scope.check()
+        # Lab同一步的接触/几何只组装一次；目标仍即时读回，不能隐藏本步新命令。
+        if (getattr(e,'_feedback_cache_by_tick',False) and
+                self.frame_time==float(e.world.current_time) and hasattr(self,'last_result')):
+            result=dict(self.last_result);state=dict(result['state'])
+            state['cmd_positions']=np.asarray(art._physics_view.get_dof_position_targets()).reshape(-1).tolist()
+            state['playing']=bool(e.world.is_playing());result['state']=state
+            return result
         self.q = np.asarray(art.get_joint_positions()).reshape(-1).copy()
         velocity = np.asarray(art.get_joint_velocities()).reshape(-1)
         self.robot_transforms = np.asarray(art._physics_view.get_link_transforms())[0].copy()
@@ -173,6 +193,7 @@ class FeedbackReader:
         result.update(capture_wall_time=time.time(),sim_time=state['sim_time'],state=state,arm_base=link('right_arm_base_link'),
                       base_pose=link('base_link'),geometry=geometry,wheel_joint=info,wheel_angle_deg_wrapped=angle,
                       robot_native_fixed_base=bool(art._physics_view.shared_metatype.fixed_base),
-                      contacts=_contacts(self.stage,info['body1'],meta['robot_root'],meta['contacts']))
+                      contacts=(e._contact_reader() if hasattr(e,'_contact_reader') else _contacts(self.stage,info['body1'],meta['robot_root'],meta['contacts'])))
         self.frame_time = state['sim_time']
+        self.last_result=result
         return result

@@ -1,0 +1,65 @@
+{
+  "source_scene": "/home/jy/RouteManager/outputs/valve_smoke_demo_20261120_i8vpdjp2/工厂阀门1_完整演示.usda",
+  "assets": [
+    {
+      "path": "/home/jy/RouteManager/outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_CardBoxA_01.usd",
+      "sha256": "5e447de226a7aeb64aa5ac81df3d2c25404aeceedb5f13efa85999b28738bbdb"
+    },
+    {
+      "path": "/home/jy/RouteManager/outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_RackShelf_01.usd",
+      "sha256": "0551409a8aac6d64065e86a5b2c14addeeb07e61b49bac14f6922579c0e95573"
+    },
+    {
+      "path": "/home/jy/RouteManager/outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_RackFrame_03.usd",
+      "sha256": "fda14269d24772f3d90294667c8c44db04f160c514409ee3d4b18b8b3089b2a8"
+    },
+    {
+      "path": "/home/jy/RouteManager/outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_floor02.usd",
+      "sha256": "0e522174d668ea3e4543c978e7ad82d379cd99f2aae3f575723cc99f03d1441e"
+    },
+    {
+      "path": "/home/jy/RouteManager/outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/ConveyorBelt_A05.usd",
+      "sha256": "b223ad581d31dfbe05e78c7aa06c8b8e44567885cb057847bf85f7a98fbd5773"
+    },
+    {
+      "path": "/home/jy/RouteManager/outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/packing_table.usd",
+      "sha256": "25593e0693fda11918e2a31523557687edd2fcf52b510b325aeb22570723b7cd"
+    },
+    {
+      "path": "/home/jy/RouteManager/outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_FuseBox_04.usd",
+      "sha256": "2bea30b7053244193287658e7f48861b589c758cf900376fa9d92a0947c83be2"
+    },
+    {
+      "path": "/home/jy/RouteManager/outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_FuseBox_01.usd",
+      "sha256": "47fc424e2e9e986aa08607f68db14d452f635db86dff26364a0dba132912a522"
+    },
+    {
+      "path": "/home/jy/RouteManager/outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallWire_02.usd",
+      "sha256": "9ee74dc5ac05fa4de0db5d15e5593a230d3b6c350bb3a9ad6caba76bd4b2be51"
+    },
+    {
+      "path": "/home/jy/RouteManager/outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_FireExtinguisher_02.usd",
+      "sha256": "beddec5076833a9fe282e65141769dacbe6f6846026f8bffe942d51398680d53"
+    },
+    {
+      "path": "/home/jy/RouteManager/outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/dolly.usd",
+      "sha256": "8412c093a5278471dd13c565693a4ae693e72649e415f2b3d83468f9225b1ef6"
+    },
+    {
+      "path": "/home/jy/RouteManager/outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_BeamA_9M.usd",
+      "sha256": "90f7e83d3fc7a706721bbe31cba74c1e4bf41fcf2584c869ab9fbad8e7b29746"
+    },
+    {
+      "path": "/home/jy/RouteManager/outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_PillarA_9M.usd",
+      "sha256": "5cbf658ae6913da93175f89e5ff4e13862135fb09c623fe1feda9b28308aa72c"
+    },
+    {
+      "path": "/home/jy/RouteManager/outputs/view_randomization/nvidia_factories/assets/build_a91b02840495ae7b/SM_WallB_6M.usd",
+      "sha256": "04c54b4d8dd99e1b6cc3c18f56622de4984d0d115cd8cc46d8d1d99f583932c6"
+    },
+    {
+      "path": "/home/jy/datasets/vla_data/L2_仿真运行/场景/操作台_piper_table_v2/asserts/valve/valve_1/valve_asset.usd",
+      "sha256": "e4cebeed3e810ab9d08c4573f1a6a35bd265811d33c53816b95945398e40f844"
+    }
+  ]
+}

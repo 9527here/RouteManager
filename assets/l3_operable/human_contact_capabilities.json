@@ -1,0 +1,21 @@
+{
+  "schema": "l3_human_contact_profiles/v1",
+  "calibrated_to_user_hardware": false,
+  "scope": "fixed_base_contact_validation",
+  "profiles": {
+    "object_3": {
+      "kind": "selector",
+      "grasp": "extended_lower_handle_sides",
+      "targets_deg": [0, 90],
+      "collision_revision": "radial_handle_split_v2",
+      "validation": "reference_simulation"
+    },
+    "object_14": {
+      "kind": "plate",
+      "actions": ["plate_out", "plate_in"],
+      "thread_model": "equivalent_helical_coupling_not_thread_mesh_contact",
+      "validation": "reference_simulation_with_regrasp_feedback"
+    }
+  },
+  "other_assets": "not_integrated_as_humanoid_contact"
+}

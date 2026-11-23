@@ -433,7 +433,20 @@ def _fixed_anchor(stage, base_path, valve_root, interface):
     return proof, local
 
 
-def capture(executor, valve_root='/World/vla_table/valve_asset/valve_1'):
+def pad_collision_points(stage, cache, body_path):
+    """读取指垫实际启用的碰撞网格，坐标为刚体局部、米。"""
+    from pxr import Usd, UsdGeom, UsdPhysics
+    pad = stage.GetPrimAtPath(body_path)
+    pad_meshes = [p for p in Usd.PrimRange(pad, Usd.TraverseInstanceProxies())
+                  if p.IsA(UsdGeom.Mesh) and p.HasAPI(UsdPhysics.CollisionAPI)
+                  and p.GetAttribute('physics:collisionEnabled').Get() is not False]
+    if not pad_meshes:
+        raise RuntimeError('实际指垫缺少碰撞mesh，不能猜inner-face中点')
+    pad_points = np.concatenate([_mesh_vertices_in_body(mesh, pad) for mesh in pad_meshes]) * _scale(cache, pad)
+    return pad_meshes, pad_points
+
+
+def capture(executor, valve_root='/World/vla_table/valve_asset/valve_1', *, joint_path=None):
     """返回同物理步的 JSON snapshot；调用本函数不会推进物理或创建/修改 prim。"""
     import omni.usd
     import omni.physx
@@ -445,9 +458,12 @@ def capture(executor, valve_root='/World/vla_table/valve_asset/valve_1'):
         raise RuntimeError('阀门路径不存在或未激活: ' + valve_root)
     joints = [p for p in Usd.PrimRange(root, Usd.TraverseInstanceProxies())
               if p.IsA(UsdPhysics.RevoluteJoint)]
+    if joint_path is not None:
+        joints = [p for p in joints if str(p.GetPath()) == str(joint_path)]
     if len(joints) != 1:
         raise RuntimeError(f'阀门应有唯一旋转关节，实际 {len(joints)} 个: {valve_root}')
-    interface = omni.physx.get_physx_interface()
+    interface = getattr(executor,'_physics_interface',None)
+    if interface is None:interface = omni.physx.get_physx_interface()
     cache = UsdGeom.XformCache()
     joint, wheel_pose, wheel_scale = _joint_info(stage, joints[0], interface, cache)
     wheel = stage.GetPrimAtPath(joint['body1'])
@@ -502,13 +518,7 @@ def capture(executor, valve_root='/World/vla_table/valve_asset/valve_1'):
                          if str(path).rsplit('/', 1)[-1] == names[index]]
                 if len(paths) != 1:
                     raise RuntimeError('无法唯一定位实际指垫mesh刚体')
-                pad = stage.GetPrimAtPath(str(paths[0]))
-                pad_meshes = [p for p in Usd.PrimRange(pad, Usd.TraverseInstanceProxies())
-                              if p.IsA(UsdGeom.Mesh) and p.HasAPI(UsdPhysics.CollisionAPI)
-                              and p.GetAttribute('physics:collisionEnabled').Get() is not False]
-                if not pad_meshes:
-                    raise RuntimeError('实际指垫缺少碰撞mesh，不能猜inner-face中点')
-                pad_points = np.concatenate([_mesh_vertices_in_body(mesh, pad) for mesh in pad_meshes]) * _scale(cache, pad)
+                pad_meshes, pad_points = pad_collision_points(stage, cache, str(paths[0]))
                 pad_R = Rotation.from_quat(table[names[index]][1], scalar_first=True).as_matrix()
                 scalar = pad_points @ (pad_R.T @ jaw) + float(jaw @ table[names[index]][0])
                 face_projections.append(float(scalar.max() if finger == 'left' else scalar.min()))
@@ -565,6 +575,6 @@ def capture(executor, valve_root='/World/vla_table/valve_asset/valve_1'):
             'base_fixed_to_world': fixed_anchor is not None, 'fixed_anchor': fixed_anchor,
             'fixed_joints': fixed,
             'materials': _materials(stage, meshes),
-            'contacts': _contacts(stage, joint['body1'], robot_root),
+            'contacts': (executor._contact_reader() if hasattr(executor,'_contact_reader') else _contacts(stage, joint['body1'], robot_root)),
             'notes': ['角度来自物理关节帧相对 twist，累计转角必须从样本间有符号差展开',
                       '接触冲量是 N·s，不能直接当成法向力、夹持力矩或阀门所需扭矩']}

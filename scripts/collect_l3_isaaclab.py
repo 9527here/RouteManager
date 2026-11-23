@@ -34,7 +34,7 @@ class L3BatchEnvironment:
         self.visual_previous = {}
 
     def update_lights(self):
-        if not self.args.rgb:
+        if not (self.args.rgb or self.args.preview):
             return
         import omni.usd
         from pxr import Gf, UsdShade, UsdLux
@@ -177,7 +177,7 @@ def success(task, q, feedback, initial):
     return bool(feedback[5]) and not bool(feedback[4])
 
 
-def collect(args, sim, scene, output, tasks):
+def collect(args, sim, scene, output, tasks, preview_camera=None):
     import h5py
     import numpy as np
     import torch
@@ -187,6 +187,10 @@ def collect(args, sim, scene, output, tasks):
     completed, passed, rows, stopped = 0, 0, [], False
     started = time.time()
     camera = scene['camera'] if args.rgb else None
+    preview = None
+    if args.preview:
+        from l3_live_preview import LivePreview
+        preview = LivePreview(output, camera if camera is not None else preview_camera, args.num_envs)
     status = {'status': 'running', 'total_episodes': len(jobs), 'completed_episodes': 0,
               'successful_episodes': 0, 'num_envs': args.num_envs, 'message': '正在初始化并行机构'}
     atomic_json(output/'progress.json', status)
@@ -206,6 +210,7 @@ def collect(args, sim, scene, output, tasks):
                 runs.append({'task': task, 'phases': phases(task), 'phase': 0, 'elapsed': 0.,
                     'done': False, 'timed_out': False, 'force_scale': float(rng.uniform(.9, 1.1)),
                     'initial': env.feedback(name)[i].cpu().numpy().copy(), 'records': []})
+            if preview:preview.update(env, runs, force=True)
             count = 0
             while not all(run['done'] for run in runs):
                 if (output/'STOP').exists():
@@ -253,10 +258,12 @@ def collect(args, sim, scene, output, tasks):
                     name = run['task']['asset_id']
                     if not torch.isfinite(env.assets[name].data.joint_pos.torch[i]).all():
                         raise RuntimeError(f"{run['task']['task_id']} 第{count}步反馈出现非有限数，停止本批，保留partial文件供排查")
+                rendered = False
                 if count % 8 == 0 or any(run['done'] and not run.get('saved_done') for run in runs):
                     if camera:
                         env.update_lights()
                         sim.render()
+                        rendered = True
                         camera.update(1/30, force_recompute=True)
                         rgb = camera.data.output['rgb'].torch.cpu().numpy()
                     for i, run in enumerate(runs):
@@ -275,6 +282,7 @@ def collect(args, sim, scene, output, tasks):
                             record['rgb_time'] = (count+1)/240
                         run['records'].append(record)
                         run['saved_done'] = run['done']
+                if preview:preview.update(env, runs, rendered=rendered)
                 count += 1
                 if count % 120 == 0:
                     status.update(message=f'正在采集第 {offset+1}–{offset+len(batch)} 回合', elapsed_seconds=time.time()-started)
@@ -315,6 +323,7 @@ def collect(args, sim, scene, output, tasks):
              'dataset': str(output/'episodes.h5'), 'episodes': rows}
     atomic_json(output/'summary.json', final)
     atomic_json(output/'progress.json', {k: v for k, v in final.items() if k != 'episodes'})
+    if preview:preview.finish(final['status'])
     return final
 
 
@@ -326,6 +335,7 @@ def main():
     parser.add_argument('--tasks', choices=('all', 'button', 'selector', 'plate'), default='all')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--rgb', action='store_true')
+    parser.add_argument('--preview', action='store_true', help='向桌面GUI发布前4个环境的实时画面；不自动保存训练RGB')
     parser.add_argument('--seed', type=int, default=42)
     add_launcher_args(parser)
     args = parser.parse_args()
@@ -372,21 +382,30 @@ def main():
             'execution_mode': 'fixture_effort', 'robot_contact_demonstration': False,
             'calibrated_to_user_hardware': False, 'physics_hz': 240, 'sample_hz': 30,
             'rgb': args.rgb, 'num_envs': args.num_envs, 'episodes_per_task': args.episodes,
+            'live_preview':{'enabled':args.preview, 'visible_envs':min(4,args.num_envs) if args.preview else 0,
+                            'training_rgb_saved':args.rgb},
             'seed': args.seed, 'tasks': tasks,
             'transition_dt': 1/240, 'sampling': '30Hz稀疏子步记录；next_q是同一240Hz子步的后态，非下一条采样帧',
             'rgb_alignment': 'rgb_time=next_time；渲染时物理不推进',
             'reference_profile': json.loads((ASSET_ROOT/'reference_profile.json').read_text())}
         atomic_json(output/'manifest.json', manifest)
         # 配置树包含 CameraCfg，启动器才能在建 Kit 前正确启用 RTX 传感器。
-        with launch_simulation(SimpleNamespace(sim=sim_cfg, scene=cfg), args):
+        # 监看用Replicator固定4路；额外CameraCfg只供启动扫描启用RTX，不加入克隆场景。
+        launch_cfg = SimpleNamespace(sim=sim_cfg, scene=cfg,
+            preview_rendering=CameraCfg(prim_path='/World/LivePreview') if args.preview else None)
+        with launch_simulation(launch_cfg, args):
             try:
                 sim = SimulationContext(sim_cfg)
-                if args.rgb:
+                if args.rgb or args.preview:
                     # Lab 的 Kit stage 绑定是异步的；让 SyntheticData 切到新 stage 后再建相机图。
                     import omni.kit.app
                     for _ in range(6):
                         omni.kit.app.get_app().update()
                 scene = instantiate(cfg)
+                preview_camera = None
+                if args.preview and not args.rgb:
+                    from l3_live_preview import PreviewCameras
+                    preview_camera = PreviewCameras(sim.stage, scene.env_origins.cpu().numpy())
                 from pxr import UsdGeom, UsdPhysics, Gf
                 cache = UsdGeom.XformCache()
                 for env_id in range(args.num_envs):
@@ -399,7 +418,7 @@ def main():
                         joint.CreateLocalRot0Attr(Gf.Quatf(transform.ExtractRotationQuat()))
                         joint.CreateLocalPos1Attr(Gf.Vec3f(0))
                         joint.CreateLocalRot1Attr(Gf.Quatf(1))
-                if args.rgb:
+                if args.rgb or args.preview:
                     for _ in range(4):
                         sim.render()
                 sim.reset()
@@ -415,7 +434,7 @@ def main():
                             'pass': max(clone_errors.values()) < .002})
                 if max(clone_errors.values()) >= .002:
                     raise RuntimeError('并行克隆的机构固定根位置异常，停止采集')
-                result = collect(args, sim, scene, output, tasks)
+                result = collect(args, sim, scene, output, tasks, preview_camera)
             except Exception as error:
                 atomic_json(output/'progress.json', {'status': 'failed', 'message': str(error)})
                 raise

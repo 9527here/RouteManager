@@ -16,7 +16,10 @@ class CollisionModel:
         self.poses0={p:np.array(t) for p,t in self.data['poses'].items()}
         self.joints=[]
         children={j['body1'] for j in self.data['joints']}
-        self.root=next(p for p,b in self.data['bodies'].items() if b['robot'] and p not in children)
+        roots=[p for p,b in self.data['bodies'].items() if b['robot'] and p not in children]
+        if len(roots)!=1:
+            raise ValueError('活动机器人关节树应有唯一根，实际为'+str(roots)+'；请检查禁用关节与世界锚定')
+        self.root=roots[0]
         pending=list(self.data['joints']);known={self.root}
         while pending:
             found=[j for j in pending if j['body0'] in known]

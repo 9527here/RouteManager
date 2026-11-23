@@ -1,0 +1,24 @@
+[package]
+version = "0.1.0"
+title = "工厂阀门烟雾"
+description = "一键打开工厂阀门1场景，按实际阀位控制弥漫烟雾。"
+category = "Simulation"
+authors = ["RouteManager"]
+keywords = ["阀门", "工厂", "烟雾", "Flow"]
+readme = "README.md"
+
+[dependencies]
+"omni.flowusd" = {}
+"omni.kit.actions.core" = {}
+"omni.kit.menu.utils" = {}
+"omni.kit.viewport.utility" = {}
+"omni.physx" = {}
+"omni.timeline" = {}
+"omni.ui" = {}
+"omni.usd" = {}
+
+[[python.module]]
+name = "routemanager.valve_smoke"
+
+[settings]
+exts."routemanager.valve_smoke".scene_path = ""

@@ -101,7 +101,7 @@ def valve_demo(executor, output):
     for offset in (0., 180.):
         candidate = (roll + offset) % 360.
         try:
-            plan = planner.plan(initial, roll_deg=candidate, angle=angle, approach_open_margin_mm=8.)
+            plan = planner.plan(initial, roll_deg=candidate, angle=angle)
             first_q = np.asarray(plan['stages']['pre'][0]['q'])
             change = float(np.max(np.abs(first_q - current_q)))
             attempts.append({'roll_deg': candidate, 'ik_passed': True, 'metrics': plan['metrics'],
@@ -122,7 +122,7 @@ def valve_demo(executor, output):
         result = run(executor, valve_root=root, output=output, roll_deg=roll,
             angle=angle, urdf_path=uri, policy={'joint_path_speed_rad_s': .8,
             'turn_joint_speed_rad_s': .8, 'grip_speed_position_s': 180.,
-            'grip_open_speed_position_s': 400., 'phase_min_duration_s': .25})
+            'phase_min_duration_s': .25})
     finally:
         executor.world.pause()
         active_file.write_text(json.dumps({'output': str(output), 'running': False}))

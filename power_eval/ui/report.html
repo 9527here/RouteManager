@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f6f7">
+  <title>电力操作评测报告 · $run_name</title>
+  <link rel="icon" type="image/png" href="$icon">
+  <style>$style</style>
+</head>
+<body id="top">
+  <a href="#metrics" class="skip">跳到回合指标</a>
+  <header class="topbar"><div class="shell masthead">
+    <a class="brand" href="#top">RouteManager</a>
+    <nav class="topnav" aria-label="报告导航">
+      <a href="#metrics">回合指标</a><a href="#groups">分组统计</a><a href="#evidence">逐回合证据</a>
+    </nav>
+    <a href="/" class="inline-link back-link" id="back-link" hidden>返回工作台</a>
+  </div></header>
+  <main class="shell">
+    <header class="page-heading">
+      <div>
+        <h1>电力操作评测报告</h1>
+        <p class="run-identity">$run_name</p>
+      </div>
+      <p class="page-meta">$policy · $embodiment</p>
+    </header>
+    <section id="metrics" aria-label="回合指标">
+      <dl class="panel report-metrics"><div><dt>已评分回合成功率</dt><dd>$success_rate</dd></div>$metrics</dl>
+      <div class="report-notes">$notes</div>
+    </section>
+    $shots
+    <section id="groups" class="panel report-section" aria-labelledby="groups-title">
+      <div class="panel-heading"><h2 id="groups-title">分组统计</h2></div>
+      $groups
+    </section>
+    <section id="evidence" class="panel report-section" aria-labelledby="evidence-title">
+      <div class="panel-heading">
+        <h2 id="evidence-title">逐回合证据</h2>
+        <label class="searchbox" id="episode-filter" hidden><span class="magnify" aria-hidden="true"></span>
+          <span class="sr-only">搜索回合、指令或结果</span><input type="search" id="episode-query" placeholder="搜索回合、指令或结果">
+        </label>
+      </div>
+      $episodes
+      <p id="no-match" class="empty" hidden>没有匹配的回合</p>
+    </section>
+    <nav class="report-links" aria-label="导出数据">
+      <a href="manifest.json">实验配置与版本</a><a href="summary.json">统计 JSON</a><a href="episode_results.jsonl">Arena 逐回合结果</a>
+      <span class="protocol">$protocol</span>
+    </nav>
+  </main>
+  <script>
+    if (location.protocol === "http:" || location.protocol === "https:") {
+      document.getElementById("back-link").hidden = false;
+    }
+    const records = Array.from(document.querySelectorAll(".evidence-table tbody tr"), (tr) => ({
+      tr, text: tr.textContent.toLowerCase()
+    }));
+    if (records.length) {
+      document.getElementById("episode-filter").hidden = false;
+      document.getElementById("episode-query").addEventListener("input", (event) => {
+        const query = event.target.value.trim().toLowerCase();
+        let matches = 0;
+        for (const record of records) {
+          record.tr.hidden = !record.text.includes(query);
+          if (!record.tr.hidden) matches++;
+        }
+        document.getElementById("no-match").hidden = matches > 0;
+      });
+    }
+  </script>
+</body>
+</html>

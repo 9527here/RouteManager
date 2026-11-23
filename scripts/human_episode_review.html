@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>轨迹回放与标注</title>
+<style>
+*{box-sizing:border-box}body{max-width:1100px;margin:24px auto;padding:0 16px;color:#232930;background:#f5f6f7;font:15px/1.55 system-ui,"Noto Sans CJK SC",sans-serif}h1{font-size:26px}h2{font-size:17px}section{margin:14px 0;background:white;border:1px solid #d9dee3;border-radius:5px;padding:14px}button,input,select{font:inherit}button,select,input{padding:4px 8px}button{cursor:pointer}#cameras,.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center}figure{margin:0;flex:1 1 240px}video{width:100%;max-height:330px;background:#26313b}#seek{width:100%}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:4px;text-align:left;font-variant-numeric:tabular-nums}#identity{overflow-wrap:anywhere}#labels button{margin-left:12px}output{font-variant-numeric:tabular-nums}
+</style>
+<main><h1>轨迹回放与标注</h1><p id="identity"></p>
+<section><h2>回放</h2><div id="cameras"></div><label for="seek">时间轴</label><input id="seek" type="range" min="0" step="1"><div class="bar"><button id="play">播放</button><output id="clock"></output><span id="phase"></span><span id="quality"></span></div></section>
+<section><h2>关节与夹爪</h2><table><thead><tr><th>信号</th><th>反馈</th><th>下发目标</th><th>单位</th></tr></thead><tbody id="values"></tbody></table></section>
+<section><h2>人工区间标注</h2><div class="bar"><label>审核人 <input id="reviewer" size="9" required></label><label>阶段 <select id="label"><option>接近</option><option>夹持</option><option>拧转</option><option>松开</option><option>退出</option><option>异常</option></select></label><button id="start">标记起帧</button><button id="end" disabled>到当前帧结束</button><button id="save">导出标注 JSON</button></div><p id="notice" role="status"></p><ul id="labels"></ul></section>
+</main><script type="application/json" id="source">$data</script><script>
+const d=JSON.parse(document.getElementById("source").textContent), get=id=>document.getElementById(id);
+get("identity").textContent=d.task+"　"+d.episode+"　采集质量 "+d.quality;
+const films=d.videos.map(item=>{
+ const figure=document.createElement("figure"),video=document.createElement("video"),label=document.createElement("figcaption");
+ video.src=item.url;video.muted=true;video.preload="auto";figure.append(video,label);get("cameras").append(figure);
+ video.addEventListener("error",()=>{label.textContent=item.name+" 视频读取失败";});
+ video.addEventListener("loadedmetadata",()=>{video.currentTime=Number(get("seek").value)/30;});
+ return {video,item,label};
+});
+const annotations=[];let beginning=null,frame=0,playing=false,token=0;
+get("seek").max=d.frames-1;get("seek").value=0;
+function draw(n,seek=true){
+ frame=Math.max(0,Math.min(d.frames-1,n));get("seek").value=frame;
+ get("clock").textContent="帧 "+frame+" / "+(d.frames-1)+"　"+(frame/30).toFixed(2)+" 秒";
+ const stage=d.stages.filter(s=>s[0]<=frame).at(-1);
+ get("phase").textContent=(stage?stage[1]:"")+(d.knob&&d.knob[frame]!=null?"　旋钮 "+d.knob[frame]+"°":"");
+ get("quality").textContent=d.training[frame]?"训练有效帧":"训练未选用";
+ for(const {video,item,label} of films){
+   label.textContent=item.name+(video.error?"　视频读取失败":item.valid[frame]?"":"　该帧无有效图像");video.style.visibility=item.valid[frame]?"visible":"hidden";
+   if(video.readyState>=1&&(seek||Math.abs(video.currentTime-frame/30)>.12)) video.currentTime=frame/30;
+ }
+ const rows=d.names.map((name,i)=>{const tr=document.createElement("tr");
+   for(const value of [name,d.tracks["observation.state"][frame][i],d.tracks.action[frame][i],d.units[i]]){
+      const td=tr.insertCell();td.textContent=value??"缺失";}
+   return tr;});get("values").replaceChildren(...rows);
+}
+function stop(){playing=false;token++;get("play").textContent="播放";for(const f of films) f.video.pause();}
+get("seek").oninput=e=>{stop();draw(Number(e.target.value));};
+get("play").onclick=()=>{
+ if(playing){stop();return;}if(frame===d.frames-1)draw(0);
+ playing=true;get("play").textContent="暂停";const id=++token,begin=performance.now(),first=frame;
+ for(const f of films)f.video.play().catch(()=>{});
+ function tick(){if(!playing||id!==token)return;const n=Math.min(d.frames-1,first+Math.floor((performance.now()-begin)*.03));if(n!==frame)draw(n,false);
+ if(n===d.frames-1)stop();else requestAnimationFrame(tick);}tick();};
+function list(){get("labels").replaceChildren(...annotations.map((a,i)=>{const li=document.createElement("li"),b=document.createElement("button");
+ li.textContent=a.label+"　["+a.start_frame+", "+a.end_frame+")　"+a.reviewer;b.textContent="移除";b.onclick=()=>{annotations.splice(i,1);list();};li.append(b);return li;}));}
+get("start").onclick=()=>{beginning=frame;get("end").disabled=false;get("notice").textContent="已记起帧 "+frame;};
+get("end").onclick=()=>{const reviewer=get("reviewer").value.trim();if(!reviewer||frame<beginning){get("notice").textContent="请填审核人并选择起帧之后的结束位置";return;}
+ annotations.push({label:get("label").value,start_frame:beginning,end_frame:frame+1,reviewer,created_at:new Date().toISOString()});beginning=null;get("end").disabled=true;get("notice").textContent="已添加区间，导出后保存";list();};
+get("save").onclick=()=>{if(!annotations.length){get("notice").textContent="请先添加标注区间";return;}const a=document.createElement("a");
+ a.download=d.episode+".review.json";a.href=URL.createObjectURL(new Blob([JSON.stringify({schema:"routemanager.episode_review/v1",episode_id:d.episode,source_sha256:d.sha256,fps:30,intervals:annotations},null,2)],{type:"application/json"}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};draw(Math.max(0,d.videos.length ? d.videos[0].valid.findIndex(Boolean) : 0));
+</script></html>

@@ -102,7 +102,10 @@ class L3RobotContact(CabinetContact):
             'physics_joint_velocity_limits_rad_s': physics_limits.tolist(),
             'effective_joint_speed_limits_rad_s': effective.tolist(),
             'settle_position_tolerance_rad': .005, 'settle_velocity_tolerance_rad_s': .05,
-            'settle_stable_time_s': .1, 'urdf_source': source}
+            'settle_stable_time_s': .1, 'tracking_gate_rad': .02,
+            'tracking_catchup_timeout_s': 8., 'arm_reference_acceleration_rad_s2': .6,
+            'trajectory_profile': 'quintic_smooth_feedback_clock_with_velocity_feedforward',
+            'urdf_source': source}
         return self._speed_profile
 
     def _segment_frames(self, start, goal, dt, *, tcp_distance_m=None):
@@ -111,10 +114,12 @@ class L3RobotContact(CabinetContact):
             raise RuntimeError('仿真渲染步长异常')
         profile = self._motion_profile()
         limits = np.asarray(profile['effective_joint_speed_limits_rad_s'])
-        duration = float(np.max(1.5 * abs(np.asarray(goal)-np.asarray(start)) / limits))
+        duration = float(np.max(1.875 * abs(np.asarray(goal)-np.asarray(start)) / limits))
+        acceleration = profile.get('arm_reference_acceleration_rad_s2', .6)
+        duration = max(duration, float(np.sqrt(5.774*np.max(abs(np.asarray(goal)-np.asarray(start)))/acceleration)))
         minimum = 2
         if tcp_distance_m is not None:
-            duration = max(duration, 1.5 * abs(float(tcp_distance_m)) / profile['press_tcp_speed_m_s'])
+            duration = max(duration, 1.875 * abs(float(tcp_distance_m)) / profile['press_tcp_speed_m_s'])
             minimum = 12
         return max(minimum, int(np.ceil(duration/dt)))
 
@@ -133,44 +138,107 @@ class L3RobotContact(CabinetContact):
             raise RuntimeError('手臂位置或速度反馈异常，已停止后续动作')
         return position, velocity
 
+    def _hold_arm(self):
+        names = [f'right_arm_{i}_joint' for i in range(1, 7)]
+        actual, _ = self._arm_feedback()
+        self.executor.send_joint_command(actual.tolist(), duration=0, joint_names=names)
+
     def _wait_arm_settled(self, target, max_frames):
-        """到位并低速保持约0.1秒即可继续；原settle参数只保留为等待上限。"""
+        """用真实位置窗口验证停稳，原生速度只保留诊断，不能因偏置永久等待。"""
         import numpy as np
         profile = self._motion_profile()
         dt = float(self.executor.world.get_rendering_dt())
         target = np.asarray(target)
-        stable = 0.
-        previous, velocity = self._arm_feedback()
-        actual = previous
-        count = 0
-        velocity_source = '物理关节速度' if velocity is not None else '相邻位置差分'
-        for count in range(1, max(0, int(max_frames)) + 1):
+        window = max(2, int(np.ceil(profile['settle_stable_time_s']/dt)))
+        positions = []
+        actual, velocity = self._arm_feedback()
+        settled = False
+        speed = float('inf')
+        for count in range(1, max(1, int(max_frames)) + 1):
             self._contact_step()
             actual, velocity = self._arm_feedback()
-            if velocity is None:
-                velocity = (actual-previous)/dt
-            position_error = float(np.max(abs(actual-target)))
-            speed = float(np.max(abs(velocity)))
-            if (position_error <= profile['settle_position_tolerance_rad']
-                    and speed <= profile['settle_velocity_tolerance_rad_s']):
-                stable += dt
-                if stable + 1e-12 >= profile['settle_stable_time_s']:
+            positions.append(actual.copy())
+            positions = positions[-(window+1):]
+            error = float(np.max(abs(actual-target)))
+            if len(positions) == window+1:
+                speed = float(np.max(np.ptp(positions, axis=0))/(window*dt))
+                settled = (error <= profile['settle_position_tolerance_rad']
+                           and speed <= profile['settle_velocity_tolerance_rad_s'])
+                if settled:
                     break
-            else:
-                stable = 0.
-            previous = actual
         error = float(np.max(abs(actual-target)))
-        self._last_settle = {'frames': count, 'max_frames': int(max_frames), 'stable_time_s': stable,
-                             'position_error_rad': error, 'velocity_source': velocity_source}
-        if error > .025:
-            self.station.stop()
-            raise RuntimeError('手臂跟踪误差过大，已停止后续动作')
+        self._last_settle = {'frames': count, 'max_frames': int(max_frames),
+            'stable_time_s': window*dt if settled else 0., 'settled': bool(settled),
+            'position_error_rad': error, 'position_window_speed_rad_s': speed,
+            'native_velocity_rad_s': None if velocity is None else velocity.tolist(),
+            'velocity_source': '真实关节位置窗口'}
+        if not settled:
+            self._hold_arm()
+            index = int(np.argmax(abs(actual-target)))+1
+            raise RuntimeError(f'右臂第{index}轴未停稳，最大位置误差{np.rad2deg(error):.2f}°，已保持实测姿态')
         return error
+
+    def _set_arm_velocity(self, velocity):
+        import numpy as np
+        robot = self.executor.articulation
+        indices = [robot.dof_names.index(f'right_arm_{i}_joint') for i in range(1, 7)]
+        # 只写右臂六轴驱动目标；绝不能用高层set_joint_velocities污染其他关节。
+        robot.set_joint_velocity_targets(np.asarray(velocity, dtype=np.float32).reshape(1, 6),
+                                         joint_indices=indices)
+
+    def _follow_arm_segment(self, start, goal, count, *, on_step=None):
+        """五次轨迹与连续调速时钟，避免反馈门限两侧反复急停/起步。"""
+        import numpy as np
+        names = [f'right_arm_{i}_joint' for i in range(1, 7)]
+        dt = float(self.executor.world.get_rendering_dt())
+        start, goal = np.asarray(start, dtype=float), np.asarray(goal, dtype=float)
+        command = start.copy()
+        profile = self._motion_profile()
+        gate = float(profile.get('tracking_gate_rad', .02))
+        timeout = float(profile.get('tracking_catchup_timeout_s', 8.))
+        progress = delayed_s = 0.
+        scale = 1.
+        max_error = 0.
+        executed = 0
+        self._set_arm_velocity(np.zeros(6))
+        try:
+            while progress < count:
+                if getattr(self.station, '_robot_cancel', False):
+                    raise InterruptedError('用户停止人形动作')
+                actual, _ = self._arm_feedback()
+                error = float(np.max(abs(actual-command)))
+                max_error = max(max_error, error)
+                desired_scale = float(np.clip((gate-error)/(.75*gate), 0., 1.))
+                scale += (desired_scale-scale)*dt/(.08+dt)
+                if error > 2*gate:
+                    scale = 0.
+                delayed_s += (1-scale)*dt
+                if delayed_s > timeout:
+                    self._hold_arm()
+                    raise RuntimeError(f'右臂跟踪受阻超过{timeout:g}秒，已保持实测姿态')
+                advance = min(scale, count-progress)
+                progress += advance
+                u = progress/count
+                blend = u**3*(10-15*u+6*u*u)
+                command = start+(goal-start)*blend
+                velocity = (goal-start)*30*u*u*(1-u)**2*advance/(count*dt)
+                self.executor.send_joint_command(command.tolist(), duration=0, joint_names=names)
+                self._set_arm_velocity(velocity)
+                self._contact_step()
+                executed += 1
+                if on_step is not None and on_step():
+                    break
+        finally:
+            self._set_arm_velocity(np.zeros(6))
+        self._last_tracking = {'planned_frames': int(count), 'progress_frames': float(progress),
+            'executed_frames': executed, 'feedback_wait_frames': delayed_s/dt,
+            'tracking_gate_rad': gate, 'max_tracking_error_rad': max_error,
+            'catchup_timeout_s': timeout, 'trajectory_profile': 'quintic_smooth_clock_velocity_feedforward'}
+        return command
 
     def _move_arm(self, target, frames=180, settle=120):
         import numpy as np
         guard = self._guard()
-        names = [f'right_arm_{i}_joint' for i in range(1, 7)]
         if guard is not None:
             path = guard.plan(target)
             self.motion_paths.append(dict(guard.last_path))
@@ -181,23 +249,17 @@ class L3RobotContact(CabinetContact):
                 raise ValueError('手臂目标维度或数值异常')
             path = [start, goal]
             self.motion_paths.append({'collision_check_enabled': False,
-                'method': 'joint_interpolation', 'start': start.tolist(), 'goal': goal.tolist()})
+                'method': 'feedback_governed_joint_interpolation', 'start': start.tolist(), 'goal': goal.tolist()})
         dt = float(self.executor.world.get_rendering_dt())
         if not hasattr(self, 'motion_timing'):
             self.motion_timing = []
         for start, goal in zip(path, path[1:]):
-            # frames保留旧调用兼容，不再把短段强制拉长到180帧；长段仍服从模型/参考限速。
             count = self._segment_frames(start, goal, dt)
+            self._follow_arm_segment(start, goal, count)
             self.motion_timing.append({'kind': 'arm_interpolation', 'frames': count,
                 'legacy_reference_frames': int(frames), 'rendering_dt_s': dt,
-                'command_peak_joint_speed_rad_s': (1.5*abs(goal-start)/(count*dt)).tolist()})
-            for frame in range(1, count + 1):
-                if getattr(self.station, '_robot_cancel', False):
-                    raise InterruptedError('用户停止人形动作')
-                u = frame / count
-                q = start + (goal - start) * u * u * (3 - 2 * u)
-                self.executor.send_joint_command(q.tolist(), duration=0, joint_names=names)
-                self._contact_step()
+                'command_peak_joint_speed_rad_s': (1.875*abs(goal-start)/(count*dt)).tolist(),
+                **self._last_tracking})
         error = self._wait_arm_settled(target, settle)
         self.motion_timing.append({'kind': 'arm_feedback_settle', **self._last_settle})
         return error
@@ -285,7 +347,9 @@ class L3RobotContact(CabinetContact):
                 self.write(f'robot_button_plan_{cycle + 1}.json', plan)
                 self.contact_total = 0
                 self.max_contact_impulse = 0.
-                row = {'cycle': cycle + 1, 'samples': []}
+                row = {'cycle': cycle + 1, 'samples': [],
+                       'indicator_before': bool(runtime.states['object_0_variant']['indicator_on']),
+                       'indicator_transitions_before': int(runtime.states['object_0_variant'].get('indicator_transitions', 0))}
                 self.station._status = '人形动作：正在接近绿色按钮'
                 self._move_arm(plan['waypoints'][0]['q'], frames=180, settle=90)
                 self.station._status = '人形动作：正在按压按钮'
@@ -304,19 +368,16 @@ class L3RobotContact(CabinetContact):
                     dt = float(self.executor.world.get_rendering_dt())
                     count = self._segment_frames(start, goal, dt,
                         tcp_distance_m=abs(float(waypoint['gap'])-previous_gap))
-                    for frame in range(1, count + 1):
-                        u = frame / count
-                        command = start + (goal - start) * u * u * (3 - 2 * u)
-                        self.executor.send_joint_command(command.tolist(), duration=0, joint_names=arm_names)
-                        self._contact_step()
+                    def reached_button():
                         runtime.step(0.)
                         feedback = runtime.states['object_0_variant']
-                        if feedback['pressed'] and feedback['stroke_m'] >= .0029:
-                            break
+                        return feedback['pressed'] and feedback['stroke_m'] >= .0029
+                    command = self._follow_arm_segment(start, goal, count, on_step=reached_button)
                     self.motion_timing.append({'kind': 'button_contact_approach', 'planned_frames': count,
-                        'executed_frames': frame, 'from_gap_m': previous_gap, 'to_gap_m': float(waypoint['gap']),
+                        'executed_frames': self._last_tracking['progress_frames']+self._last_tracking['feedback_wait_frames'],
+                        'tracking': self._last_tracking, 'from_gap_m': previous_gap, 'to_gap_m': float(waypoint['gap']),
                         'rendering_dt_s': dt,
-                        'command_peak_joint_speed_rad_s': (1.5*abs(goal-start)/(count*dt)).tolist()})
+                        'command_peak_joint_speed_rad_s': (1.875*abs(goal-start)/(count*dt)).tolist()})
                     previous_gap = float(waypoint['gap'])
                     self._wait_arm_settled(command, 30)
                     self.motion_timing.append({'kind': 'button_feedback_settle', **self._last_settle})
@@ -334,7 +395,10 @@ class L3RobotContact(CabinetContact):
                 row['released'] = dict(runtime.states['object_0_variant'])
                 row['max_contact_impulse_Ns'] = self.max_contact_impulse
                 row['contact_events'] = self.contact_total
-                row['pass'] = bool(row['pressed']['pressed'] and row['pressed']['indicator_on']
+                row['pass'] = bool(row['pressed']['pressed']
+                                   and row['pressed']['indicator_on'] != row['indicator_before']
+                                   and row['released']['indicator_on'] == row['pressed']['indicator_on']
+                                   and row['released'].get('indicator_transitions', 0) == row['indicator_transitions_before']+1
                                    and not row['released']['pressed'] and row['released']['stroke_m'] < .0002
                                    and self.max_contact_impulse > 1e-8
                                    and abs(float(drive.GetTargetPositionAttr().Get()) - original_target) < 1e-8)
@@ -343,17 +407,25 @@ class L3RobotContact(CabinetContact):
                 if not row['pass']:
                     break
             result['pass'] = all(r['pass'] for r in result['cycles']) and len(result['cycles']) == cycles
+        except Exception as error:
+            result['error'] = type(error).__name__ + ': ' + str(error)
+            raise
         finally:
             self.subscription = None
-            if getattr(self.station, '_robot_cancel', False):
-                # 停止时保持实测手臂姿态，不自动执行尚未确认的回程。
+            if getattr(self.station, '_robot_cancel', False) or result.get('error'):
+                # 停止或跟踪失败时保持实测手臂姿态，不自动执行尚未确认的回程。
                 state = self._state()
                 hold = [state['positions'][state['joint_names'].index(n)] for n in arm_names]
                 self.executor.send_joint_command(hold, duration=0, joint_names=arm_names)
-                result['cancelled'] = True
+                result['cancelled'] = bool(getattr(self.station, '_robot_cancel', False))
             else:
                 self.station._status = '人形动作：正在恢复手臂姿态'
-                self._move_arm(saved_q, frames=180, settle=180)
+                try:
+                    self._move_arm(saved_q, frames=180, settle=180)
+                except Exception as error:
+                    result['pass'] = False
+                    result['error'] = '手臂恢复未完成：' + str(error)
+                    self._hold_arm()
             self._contact_allowed(False)
             result['collision_events'] = list(guard.events) if guard is not None else []
             result['motion_paths'] = self.motion_paths
@@ -365,4 +437,6 @@ class L3RobotContact(CabinetContact):
             result['robot_finite'] = bool(np.isfinite(self.executor.articulation.get_joint_positions()).all())
             self.write('robot_button_contact.json', result)
             self.capture('robot_button_released.png')
+        if result.get('error'):
+            raise RuntimeError(result['error'])
         return result

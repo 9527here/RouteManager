@@ -68,19 +68,19 @@ class ValvePlanRegression(unittest.TestCase):
         # 实测跟随关节优先，不会强制把它们改成主动关节的理想 mimic。
         self.assertLess(np.linalg.norm(self.planner.tcp_offset(joint_positions=state) - measured), 1e-5)
 
-    def test_narrow_lever_approach_and_full_release_use_their_own_tcp_offsets(self):
+    def test_narrow_lever_stays_fully_open_until_grasp_even_with_legacy_margin(self):
         snapshot = json.loads(require_model_fixture(REPO / 'outputs/valve_sequence_20261103/run_154059/valve_3/snapshot.json').read_text())
         before = copy.deepcopy(snapshot)
         plan = self.planner.plan(snapshot, roll_deg=270., angle=-90., grasp_axial_offset_m=.006,
                                  approach_open_margin_mm=8.)
-        opening = (plan['approach_position_model']-1.) / 999. * 86.2
-        self.assertAlmostEqual(opening, plan['grasp_support_width_mm'] + 8.)
-        self.assertLess(plan['approach_position_model'], 300.)
+        self.assertEqual(plan['approach_position_model'],1000.)
+        self.assertIsNone(plan['approach_open_margin_mm'])
+        self.assertEqual(plan['legacy_approach_open_margin_ignored_mm'],8.)
         np.testing.assert_allclose(plan['stages']['pre'][0]['tcp_off'],
                                    self.planner.tcp_offset(position=plan['approach_position_model']))
         np.testing.assert_allclose(plan['stages']['ascent_model'][-1]['tcp_off'],
                                    self.planner.tcp_offset(position=1000.))
-        self.assertNotEqual(plan['tcp_open_model'], plan['tcp_release_model'])
+        np.testing.assert_allclose(plan['tcp_open_model'], plan['tcp_release_model'])
         self.assertEqual(snapshot, before)
 
     def test_invalid_preposition_margin_is_rejected_before_ik(self):

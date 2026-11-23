@@ -37,7 +37,7 @@ REFERENCE_POLICY = {
     'joint_path_speed_rad_s': 1.20, 'phase_min_duration_s': .25,
     'turn_joint_speed_rad_s': 2.0,
     'control_period_s': 1./60.,
-    'grip_speed_position_s': 180., 'grip_open_speed_position_s': 400., 'grip_timeout_s': 8.,
+    'grip_speed_position_s': 180., 'grip_open_speed_position_s': 1000., 'grip_timeout_s': 8.,
     'grip_fast_speed_position_s': 1000., 'grip_approach_margin_mm': 8., 'grip_slow_margin_mm': 3.,
     'grip_open_min_position': 995., 'grip_position_tracking_units': 3., 'grip_bound_wait_s': 2.,
     'grip_reference_squeeze_mm': .5, 'contact_dwell_s': .15,
@@ -73,8 +73,6 @@ def _policy(overrides):
         result[key] = float(value)
     if 'joint_path_speed_rad_s' in (overrides or {}) and 'turn_joint_speed_rad_s' not in (overrides or {}):
         result['turn_joint_speed_rad_s'] = result['joint_path_speed_rad_s']
-    if result['grip_approach_margin_mm'] < result['grip_slow_margin_mm']:
-        raise ValueError('预张开余量不能小于接触前慢速余量')
     return result
 
 
@@ -141,8 +139,9 @@ def _load_bearing_pads(contacts):
 
 def _contact_pairs(safety, wheel):
     pairs = []
+    root = safety.model.data['robot_root'].rstrip('/')+'/'
     for leaf in ('right_gripper_left_pad_link', 'right_gripper_right_pad_link'):
-        paths = [p for p in safety.model.poses0 if p.rsplit('/', 1)[-1] == leaf]
+        paths = [p for p in safety.model.poses0 if p.startswith(root) and p.rsplit('/', 1)[-1] == leaf]
         if len(paths) != 1:
             raise OperationRejected('无法唯一定位实际指垫刚体: ' + leaf)
         pairs.append((paths[0], wheel))
@@ -152,8 +151,9 @@ def _contact_pairs(safety, wheel):
 def _tool_backing_clearances(safety, wheel, policy):
     """只为两片指垫背板指定正净空；它们仍是环境碰撞对，不能穿模或获得接触许可。"""
     overrides = []
+    root = safety.model.data['robot_root'].rstrip('/')+'/'
     for leaf in ('right_gripper_left_in_link', 'right_gripper_right_in_link'):
-        paths = [p for p in safety.model.poses0 if p.rsplit('/', 1)[-1] == leaf]
+        paths = [p for p in safety.model.poses0 if p.startswith(root) and p.rsplit('/', 1)[-1] == leaf]
         if len(paths) != 1:
             raise OperationRejected('无法唯一定位实际夹爪背板刚体: ' + leaf)
         overrides.append({
@@ -200,6 +200,8 @@ def _competing_controllers(executor):
     ros = getattr(executor, '_ros_controller', None)
     if ros is not None and ros.is_initialized():
         raise OperationRejected('进程内 ROS 关节控制器仍激活')
+    if getattr(getattr(executor, '_vr_teaching', None), 'enabled', False):
+        raise OperationRejected('VR 示教正在接管，请先停止示教')
     vr = getattr(executor, '_vr_teleop', None)
     if vr is not None and getattr(vr, '_running', False):
         raise OperationRejected('VR 遥操作仍运行，不能竞争控制')
@@ -245,6 +247,41 @@ def _closing_step(command_position, bound, width_mm, measured_gap_mm, contacts, 
             'mode': 'contact_slow' if slow else 'free_fast', 'switch_position': switch}
 
 
+def _opening_complete(snapshot, policy, leader_name):
+    """实际开口、当前接触和当前速度均达标后才能离开张开阶段。"""
+    try:
+        contacts=snapshot['contacts']
+        _load_bearing_pads(contacts)
+        touching=[contacts[key] for key in ('left_pad_touching','right_pad_touching')]
+        if any(not isinstance(value,(bool,np.bool_)) for value in touching):
+            raise ValueError('指垫接触标志无效')
+        state=snapshot['state'];names=state['joint_names']
+        index=names.index(leader_name)
+        position=float(state['sides']['right']['gripper']['position'])
+        velocity=float(state['velocities'][index])
+        if not math.isfinite(position) or not math.isfinite(velocity):raise ValueError('开口反馈非有限')
+    except (KeyError,IndexError,TypeError,ValueError) as error:
+        raise OperationRejected('张开阶段缺少有效实际开口/接触反馈: '+str(error)) from error
+    return (position>=policy['grip_open_min_position'] and
+            abs(velocity)<policy['settle_velocity_rad_s'] and not any(touching))
+
+
+def _open_approach_feedback(snapshot, leader_name, policy):
+    """接近阶段同时核对实际开口及主动关节目标，禁止中途预收拢。"""
+    try:
+        state=snapshot['state'];names=state['joint_names'];index=names.index(leader_name)
+        targets=np.asarray(state['cmd_positions'],dtype=float)
+        if targets.shape!=(len(names),) or not np.isfinite(targets).all():raise ValueError('驱动目标无效')
+        position=float(state['sides']['right']['gripper']['position'])
+        target=float(targets[index]);expected=gripper_model.leader_for_fraction(1.)
+        if not math.isfinite(position):raise ValueError('实际开口非有限')
+    except (KeyError,IndexError,TypeError,ValueError) as error:
+        raise OperationRejected('接近阶段缺少有效夹爪反馈: '+str(error)) from error
+    if position<policy['grip_open_min_position'] or abs(target-expected)>1e-4:
+        raise OperationRejected('悬停/下降期间夹爪未保持全开，已停止')
+    return position,abs(target-expected)
+
+
 def _prepare(executor, valve_root, output, body_xy, lift_delta, roll_deg, angle, urdf_path, policy,
              allow_invariant_assembly=False, grasp_axial_offset_m=0.0):
     output = Path(output)
@@ -263,7 +300,9 @@ def _prepare(executor, valve_root, output, body_xy, lift_delta, roll_deg, angle,
                  'reference_policy': policy, 'stage_modified': False}, None)
     plan = planner.plan(snapshot, body_xy=(0., 0.), lift_delta=0., roll_deg=roll_deg, angle=angle,
                         grasp_axial_offset_m=grasp_axial_offset_m,
-                        approach_open_margin_mm=policy['grip_approach_margin_mm'])
+                        approach_open_margin_mm=None)
+    if abs(float(plan.get('approach_position_model',1000.))-1000.)>1e-9:
+        raise OperationRejected('接近规划不是全开夹爪，禁止提前收拢')
     _write(output / 'plan.json', plan)
     # 每次都重新采当前几何，不能借用旧阀门/旧电柜快照。
     safety = ValveSafety(executor, directory=output / 'geometry')
@@ -417,7 +456,9 @@ class _Runtime:
                     or max(self.policy['joint_path_speed_rad_s'],self.policy['turn_joint_speed_rad_s']) > float(arm_caps.min())):
                 raise OperationRejected('参考动作速度超过原生机械臂速度上限')
             from valve_feedback_cache import FeedbackReader
-            reader = FeedbackReader(executor, valve_root, self.initial)
+            reader = getattr(executor,'_shared_valve_feedback_reader',None)
+            if reader is None:reader = FeedbackReader(executor, valve_root, self.initial)
+            elif reader.valve_root!=valve_root:raise OperationRejected('共享反馈不属于当前阀门')
             try:
                 self.current = reader()
                 self.safety.feedback_reader = reader
@@ -430,7 +471,8 @@ class _Runtime:
 
     def close_feedback(self):
         if self.feedback_reader is not None:
-            self.feedback_reader.close()
+            if self.feedback_reader is not getattr(self.executor,'_shared_valve_feedback_reader',None):
+                self.feedback_reader.close()
             self.safety.feedback_reader = None
 
     def _time(self):
@@ -443,6 +485,12 @@ class _Runtime:
             raise OperationRejected('执行墙钟超时')
         _passive(snapshot, self.policy)
         _competing_controllers(self.executor)
+        if self.phase in ('pre','descent'):
+            opening,target_error=_open_approach_feedback(snapshot,self.planner.leader_name,self.policy)
+            prefix=self.phase+'_gripper_'
+            self.metrics[prefix+'min_position']=min(self.metrics.get(prefix+'min_position',opening),opening)
+            self.metrics[prefix+'max_target_error_rad']=max(self.metrics.get(prefix+'max_target_error_rad',0.),target_error)
+            self.metrics[prefix+'observations']=self.metrics.get(prefix+'observations',0)+1
         q, velocities = _arm(snapshot, self.planner)
         p0, R0 = pose_matrix(self.initial['base_pose'])
         p, R = pose_matrix(snapshot['base_pose'])
@@ -518,6 +566,9 @@ class _Runtime:
 
     def _step(self, **guard):
         before = self._time()
+        collector = getattr(self.executor, '_human_collection_runner', None)
+        if collector is not None and collector.recorder is not None:
+            collector.recorder.set_phase(self.phase)
         self.executor.step()
         if self._time() <= before:
             raise OperationRejected('仿真物理时钟没有推进')
@@ -804,8 +855,7 @@ class _Runtime:
             'radius_diameter_mm_not_used': 2 * snapshot['geometry']['radius_mm'],
             'total_squeeze_budget_mm_unchanged': self.policy['grip_reference_squeeze_mm']})
         opening = max(0., grasp_width - self.policy['grip_reference_squeeze_mm'])
-        bound = (1. + 999. * opening / gripper_model.STROKE_MM if closing else
-                 self.plan.get('approach_position_model', 1000.) if not maintain_tcp else 1000.)
+        bound = 1. + 999. * opening / gripper_model.STROKE_MM if closing else 1000.
         bound = float(np.clip(bound, 1., 1000.))
         preload_to_bound = bool(closing and snapshot['geometry'].get('grasp_region',{}).get('preload_to_bound',False))
         started, stable = self._time(), None
@@ -814,12 +864,12 @@ class _Runtime:
         slow_latched = False
         last_grip_sent = None
         dt = float(snapshot['physics_dt'])
-        speed = (self.policy['grip_speed_position_s'] if closing else
-                 self.policy['grip_fast_speed_position_s'] if not maintain_tcp and bound < current_position else
-                 self.policy['grip_open_speed_position_s'])
+        speed = self.policy['grip_speed_position_s'] if closing else self.policy['grip_open_speed_position_s']
         _write(self.output / (self.phase + '_speed_reference.json'), {
             'target_position': bound, 'entry_position': current_position,
             'approach_position_model': self.plan.get('approach_position_model', 1000.),
+            'opening_speed_position_s': self.policy['grip_open_speed_position_s'],
+            'opening_requires_actual_clearance': not closing,
             'fast_speed_position_s': self.policy['grip_fast_speed_position_s'],
             'slow_speed_position_s': self.policy['grip_speed_position_s'],
             'slow_margin_mm': self.policy['grip_slow_margin_mm'],
@@ -913,8 +963,7 @@ class _Runtime:
             self.started = True
             self._step()
             actual_position = float(self.current['state']['sides']['right']['gripper']['position'])
-            if (not closing and abs(command_position-bound) < 1e-9 and
-                    abs(actual_position-bound) <= 1000.-self.policy['grip_open_min_position'] and stopped):
+            if not closing and abs(command_position-bound) < 1e-9 and _opening_complete(self.current,self.policy,self.planner.leader_name):
                 break
             if (closing and command_position <= bound and not both and
                     self._time() - started > self.policy['grip_bound_wait_s']):

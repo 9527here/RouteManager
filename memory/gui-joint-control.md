@@ -59,7 +59,16 @@ ROUTE_MANAGER_PORT=18765 ./scripts/load_scene.sh -n rm65_ctag2f120
 `camera_rojoint: link_6 → camera_rolink`、`link_6_to_ctag_joint: link_6 → ctag_base_link`。
 所以**转 `joint_6` 是没用的** —— 相机和夹爪一起转，相对视角不变。
 想让腕上相机看到两指，得转「夹爪相对 link_6」：
-`make_rm65_ctag.py` 的 `MOUNT_RPY`（绕 Z 自转，法兰本来就是 90° 一档）。
+`make_rm65_ctag.py` 的 `MOUNT_RPY`（绕Z自转；此为仿真安装角，实物须按配套法兰孔系和定位结构确认）。
 2026-10-12 用户要求转 90°，已设为 `"0 0 1.5708"`。
 
 相关 [[gripper-mimic-chain]]、[[urdf-materials]]。
+
+## 2026-11-13：6.2 界面入口与适用范围复核
+
+- **现象**：旧记录的菜单路径和“必须跑服务”的前提容易被套用到当前所有 USD。
+- **原因**：旧记录针对 2026-10-12 的软件 mimic 资产，且 6.2 的菜单布局已有 Physics 子菜单。
+- **操作**：6.2 标准布局走 `Tools → Physics → Physics Inspector`；点击 `Select Articulation` 选择机器人，再在 `Options → Sliders / Drags` 选 `Joint Drives Target Position`，逐关节拖滑块。`Joint States Position` 则直接设置关节状态，用于摆姿态。
+- **备用入口**：启用 `omni.physx.supportui`；`Window → Physics → Physics Authoring Toolbar` 的设置中勾选 `Physics Inspector`。
+- **验证证据**：本机 6.2 的 `isaacsim.gui.menu/.../tools_menu.py` 明确注册上述菜单；`omni.physx.supportui-110.4.4` 的 `docs/dev_guide/authoring_tools.rst` 明确列出选择 articulation、滑块模式及运行中/停止时支持。本轮只读文档/源码，未操作 GUI 或改变机器人姿态。
+- **资产边界**：不能把旧软件 mimic 前提套到 11-13 已内嵌原生夹爪约束的新交付；新资产见 [[shell-usd-embedded-settings-20261113]]、[[shell-folded-usd-delivery-20261113]]。正在运行的 VR/ROS/其它控制器若持续写同一关节目标，会覆盖手调目标。

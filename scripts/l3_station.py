@@ -131,6 +131,7 @@ class L3Station(ChineseActionsMixin):
         self.label = None
         self.updates = 0
         self.selected = 'object_0_variant'
+        self._ensure_actions()
 
     def set_solver(self, solver='TGS'):
         import numpy as np

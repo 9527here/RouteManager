@@ -1,5 +1,151 @@
 # Memory Index
 
+- [H012 整机与 D3 储能旋钮](d3-knob-20261122.md) — 发布记录与文件需核对版本。原生双指带载、松手持档、胸腕同步取景和测量位姿三维回放已完成开发验证。
+
+- [Isaac Sim 6.2 工厂阀门烟雾扩展](isaacsim62-smoke-assets-20261120.md) — 当前入口为仿真工具→工厂阀门烟雾，exts/routemanager.valve_smoke自动加载/重启/真实分合闸/弥漫渐消均验；旧终端脚本移除，9个过时脚本备份清理、390离线回归完成1跳过；非CFD标定。
+
+- [H012 电力操作评测的按钮安装与成像复核](power-eval-h012-buttons-20261120.md) — 实心背板曾将按钮顶偏约 11 mm，带孔面板、PhysX 帽面回读及动态双路 RGB 已通过原生台架验收。
+
+- [礼嘉胸部图中的实际姿态与两组预测目标](lijia-xl21-lighting-20261119.md#照片姿态与两组绝对关节目标) — 原光照样例用静态腕姿；截图两行 J1–J6 是开灯与旋钮的首步绝对目标，已用完整 H012 几何和标定胸部相机分别复现，法兰相距 53.92 mm。
+
+- [礼嘉标定胸部相机的灯光对照](lijia-xl21-lighting-20261119.md#标定胸部机位下的灯光对照) — 同机位、同材质的真机及三种仿真照明全幅和局部图；新照明腕盖 42 对真机 42，铭牌反光减弱，表框贴边暗带仍浅，十区误差上版 7.81、本次 8.26。
+
+- [H012 胸部 RGB 实测手眼](h012-chest-rgb-eye-to-hand-20261119.md) — 用户确认俯仰 −5°，yaw/roll 为零；24 组复算，经侧装右臂基座登记换算至可动支架。整机原生 RGB、CameraInfo、TF 和四次关节读回通过，另有礼嘉标定视图。
+
+- [礼嘉随机柜位的真机光照对照](lijia-xl21-lighting-20261119.md) — 原生 RTX 固定工位面光源及独立腕部表面层。柜门亮部从 221 对齐到 166，原手臂投影对比从约 82 降到约 1，表框下缘阴影仍偏浅。两个柜位已实采。
+
+- [H012 整机/单右臂交付复核](h012-arm-self-collision-and-ros-domain-20261118.md#11-月-19-日交付复核) — 32 个 ZIP 文件、关节与物性清单、官方臂限位和两模型 ROS2 控制/反馈实测通过。整机改挂父级时应同步修改底盘控制和位姿反馈的 articulationPath。
+
+- [人形轨迹 5.0.0 迁移与实跑](robot-collection-hdf5-v5-lerobot-v3-20261118.md#2026-11-19-人形源轨迹实现与实跑) — 工作站、VR 和 Lab 双后端共用源封存，旧版按原时钟回放。桌面 196 张 RGB、CPU 双环境各 133 张、GPU 双环境几何复核通过。最终夹爪米制目标缺失，实跑回合训练帧为 0。
+
+- [机器人采集规范：HDF5 5.0.0 与 LeRobot 3.0](robot-collection-hdf5-v5-lerobot-v3-20261118.md) — 用户要求以后采集遵守三份语雀规范；源轨迹以 5.0.0 封存、训练导出遵循项目 LeRobot v3.0。记载完整来源、时间对齐、有效性、视频、训练切段和验收要点；旧格式不能仅改版本号。开始新采集前先检查代码实际符合情况，未迁移须先适配并验证。
+
+- [H012 同臂折叠穿模与 ROS2 域号恢复](h012-arm-self-collision-and-ros-domain-20261118.md) — 截图右臂第2连杆与第5、腕部交叠，旧过滤排除自碰撞；整机新增1141对，同一目标下净空6.92/2.44mm，左右折叠、跨臂、指垫120mm与升降回归。原162隔离诊断窗口切回58。
+
+- [H012 完整 GUI 点 Play 的 ROS2 ABI 崩溃](h012-native-play-ros-abi-20261118.md) — 原生 CLI 对照复现 SIGABRT，Python 3.12 的内置 rclpy 调到系统 Humble 的 Python 消息库，参数事件转换断言退出。内置 lib 前置且保留默认 RTX 设置，3 次 Play/Stop 和 49 DOF 读回通过。
+
+- [完整 GUI 导入 H012 后拖升降](h012-full-gui-inspector-lift-20261118.md) — 解压件与正式包一致。停止态原生驱动升高240mm使底盘下沉约83mm，Fix Articulation Base在该整机上无效。原生Joint States Position实测100/240/480mm及回零时底盘位移小于0.001mm。Play快速切换单次横移峰值约6mm；使用说明与验收记录已更新。
+
+- [CTAG2F120 标称重量与碰撞修正正式交付](ctag120-official-stroke-audit-20261117.md#11-18-标称质量版正式交付) — 用户指定按1.5kg/只。原厂14个指端刚体约0.14573kg，本体1.35427kg，沿用本体COM、主轴，惯量乘2.45962。整机84.099429kg、单右臂8.970798kg，240Hz预测式CCD复测穿入0.989mm。两入口及唯一ZIP已更新。
+
+- [H012双臂/夹爪对躯干与立柱碰撞（当前）](h012-arm-pillar-collision-20261118.md) — 用户右臂-58/-130/-26.6穿后立柱，旧规则排除非头部互碰。开放84对、躯干10分件、过滤统一为互斥碰撞组，保留头部专用包络；64/4迭代。原生驱动滑块实际被挡、可退回，用户姿态立柱接触验证，升降/物性/120mm闭环/底盘回归通过；--inspect默认Play+驱动，直接状态摆姿态不提供避碰。
+- [H012 J6整体CAD物性与FB组成](h012-j6-aggregate-mass-reconciliation-20261118.md) — 用户指定401.798g，正式整机＋单右臂采用Y6/Z6整组质量和法兰系质心/惯量。PhysX读回82.492088/8.167128kg；夹爪/升降/原生滑块通过。单右臂ROS反馈独立复测未收到，截图姿态被立柱挡住但瞬时3.8mm超过2mm阈值，见本版验收。FB未展开实物BOM。
+
+- [H012原生Inspector碰撞修复（当前）](h012-inspector-collision-repair-20261118.md) — 43对接触中41对本被FilteredPairs排除，改等价CollisionGroups；底盘总凸包填空隙，按CAD271分件修正。停止态原生位置滑块100/240/480mm、GUI渲染Commit/Discard/PlayStop及Play驱动通过；质量/120mm闭环/ROS底盘回归通过，独立面板移除，run.sh --inspect原生入口。
+- [H012升降Inspector预览调查（11-17历史）](h012-lift-inspector-runtime-control-20261117.md) — 当时以独立运行时面板绕行；用户11-18要求保留原生滑块后已用资产修复替代，当前结论见上一条。
+
+- [CTAG2F120官网120mm与原生闭环修复（当前交付）](ctag120-official-stroke-audit-20261117.md) — master .7rad/旧线性mimic导致86mm；官方关联仓库develop有正确双圆闭环。每侧7线性mimic+2被动原生闭合铰链、R2≤1.067118，实测119.999mm，重点实体零交集、2064帧/ROS/TF/7RGB/底盘/物性/换目录通过；L2当前20261117_ctag120_native、唯一完整ZIP。旧右臂GUI仍运行未热替换；官网1.5kg与源.69633kg及力速仍待实机数据。
+- [CTAG2F120装配计重和原姿态碰撞复测](ctag120-official-stroke-audit-20261117.md#11-18-cad计重和原姿态复测) — 公开STEP外形装配、ROS导出清单缺803.67g的分件物性。独立候选240Hz启用预测式CCD，原姿态3.801→1.065mm，两种名义1.5kg分布约0.99mm；等厂家完整质量属性后才能完成夹爪物性更新。
+
+
+- [H012目录清理与单包交付约定](h012-library-cleanup-20261117.md) — 用户明确仅一个整机＋单右臂完整ZIP，不再单独打右臂包；L2/H012_RM65仅当前版本实际目录、当前链接、完整ZIP及README。11项旧版/重复/单臂包归到外部历史目录，逐文件SHA+inode验证、活动cwd连续，当前资产不变；恢复记录见文档。
+
+- [RM65-6F-V官方URDF检索与源文件比较](rm65-public-urdf-variant-compare-20261117.md) — 官方模型库/ROS1/ROS2三分支未找到独立6F-V；找到非视觉6F，与6FB-V前五轴及基座～link5网格相同，J6偏移172.5/184.48mm、FK恒差11.98mm；臂段inertial重复使用，不能据此认定实物物性等价。官方6F-V案例ZIP访问403，三代真机精确匹配仍待厂家资料。
+
+- [H012整机＋单右臂ROS2（当前交付）](h012-right-ros2-delivery-20261117.md) — 取消双臂入口；单右臂独立USD内含129节点设备桥、18DOF/11联动/1RGB，继承官方＋CAD物性8.311468kg。FixedJoint根的TF不展开已按显式父子原生节点修复；25边及运动位姿、ROS/RGB/换目录/两个启动器均通过；L2当前20261117_full_right_ros2。
+
+- [H012官方臂段＋11-16末端附件物性（当前交付）](h012-official-arm-cad-attachments-mass-20261117.md) — 按用户最终口径base/J1～5官方、J6=.14434+CAD附件≈.546138kg，夹爪独立、官方camera_*不二次计重；单臂含夹爪8.311468kg，整机82.780768kg。四USD真实PhysX物性/运动/7RGB/13渲染/换目录通过；L2当前版本20261117_official_mass，雷达FOV物性及真机型号边界保留。
+
+- [腕部质量来源与11-16版本差异](h012-wrist-mass-provenance-20261117.md) — 0.20976kg来自11-12源URDF Y6/Z6，非agent估算；只换COM/惯性坐标。官方裸link6=.14434kg。新11-16 Y6/Z6已约.401798kg，当前包仍旧值；旧值包含哪些腕壳/相机/法兰未获BOM确认，不能确定写成聚合组成或用差值当相机实重。物性更新待结构核对。
+
+- [H012左右单臂＋夹爪独立USD](h012-single-arms-20261117.md) — outputs/h012_single_arm_20261117，左右各单文件USD＋README，5.23MiB ZIP；六轴/18DOF/11原生mimic/腕D435保留，独立物理与四角渲染通过，无ROS图。固定基座根API放世界FixedJoint并断言fixed_base；源6FB-V对真机三代6F-V适配仍待核定。用户催促时优先发文件。
+
+- [H012真机型号核定：三代RM65-6F-V](h012-rm65-variant-identity-20261117.md) — 用户确认三代6F-V，源资产6FB-V；不能套四代1.0.6改名规则认定硬件等价。20组JSON以d6=184mm复算max0.03874mm，当前184.48mm为0.50571mm，支持视觉版运动学接近；精确末端/法兰/TCP配置待核定。不翻J4/J6，不改USD；README与16文件说明版ZIP标注，旧包保留。
+
+- [H012设备桥v2修复与资产库整理（当前交付）](h012-v2-repair-library-20261117.md) — 相机role/米制夹爪JointState/PoseStamped/chassis路径/QoS/隔离TF对齐设备桥子集；CPU PhysX240Hz+直接Tensor去重复目标，待机15.43/行驶23.58ms，Stop/Play、7RGB与换目录/启动验收通过。当前包入vla_data/L2的H012_RM65，8项归位/18目录历史归档并保留旧路径；不删原件、不改旧训练预设，完整Runtime仍外部。
+
+- [H012话题规范v2与底盘驱动性能细分](h012-ros2-v2-contract-review-20261117.md) — 前序只读诊断记录，修复结果见首条新交付；已读用户语雀v2正文，当时相机型号路径/夹爪Float64反馈/全局底盘路径/缺PoseStamped及QoS等需对齐；USD只做设备桥，不伪造Runtime/Action。新分项：无渲染基线87ms，保留ROS但同时停SteeringDrive+RollingDrive降12ms，停其余15驱动或发布/订阅无效；单停一个底盘驱动也无效。已定位到双底盘驱动共同触发路径，仍需分离目标写入与物理唤醒成本，正式包未改。
+
+- [H012无RGB仍卡与ROS域诊断](h012-performance-domain-diagnosis-20261117.md) — 活跃新版域58实际收到Clock/六轴反馈；用户rg缺失导致BrokenPipe，查询改grep。旧robot Context默认读环境/缺省0，新run自动58但其他终端需各自export。副本无渲染、RGB关仍约160ms/update；关597节点整图约21ms，单停TF/CameraInfo/状态门均无效，瓶颈为Graph相关路径，尚未细分订阅/驱动/物理唤醒；功能通过不代表实时性能达标。未改交付或用户窗口。
+
+- [H012官方RM65组件装配版（v2来源基线）](h012-official-modular-assembly-20261117.md) — 官方六轴链/零位/轴正向为准，肩部独立安装，夹爪和D435独立USD；整机/双臂均通过202姿态每侧FK、26条原生法兰/正向/组合运动、夹爪/RGB/底盘与相对引用验证。新URDF四雷达模型/碰撞/CAD安装TF已接入，81帧树；无测量系/点云。outputs/h012_modular_rm65_20261116的20261117 ZIP为15文件简洁入口+components，域58，默认RGB关；保留原包/服务，未动真机。
+
+- [H012控制器关节方向统一（前序来源）](h012-controller-angle-alignment-20261116.md) — outputs/h012_controller_angles_20261116保持四文件简版，两侧J4/J6在USD内重参数化为RM65官方正向，命令/反馈/GUI一致，不再额外反号。同步初值/目标/限位和两处底盘运输home，外观姿态/相机/夹爪与其余物性不变。每侧102姿态旧新FK等价、实际+0.06rad物理方向与官方cos>.999997，负pi分支/夹爪/RGB/底盘回归通过；源URDF修正对照留work，未动真机。旧CAD轨迹/手动反号/FK需迁移，左侧无独立真实样本，CAD几何残差仍约1.3mm。
+
+- [新URDF四雷达安装与整体TF树](h012-new-lidar-tf-tree-20261116.md) — URDF20261116新增LD1～4固定base_link；CSV显示左右激光避障、前后mid-360s_fov组件，不可继续称XT32。安装xyz/rpy已提取，合当前整机为77帧76边，SVG/CSV/提取URDF+STL在outputs/h012_tf_tree_20261116；四静态TF在私有200跨进程验证通过。CAD安装系不是已核定点云测量系；当前USD/GUI未改、雷达仿真未启用，未来避免与旧底盘网格重复外观。
+
+- [H012英文节点与四文件简版（前序来源版本）](h012-english-simple-delivery-20261116.md) — 用户要求相机菜单/全部节点英文，并强调参考旧robot包“不要整复杂”。outputs/h012_english_names_20261116的ZIP只含整机USD、双臂USD、run.sh和短说明；整机含地面/240Hz场景，两USD独立无外部依赖、域58。Y5/Y6等CAD可视/碰撞代码已清理，归一化逐属性哈希证明几何/物理/标定未改；ROS控制/Mimic/双腕RGB/整机移动停车/独立启动通过，开发与验收记录留工作目录。继承约86mm夹爪、左腕派生、头部标称等边界。
+
+- [H012 ROS2与四舵轮移动版（前序来源版本）](h012-ros2-mobile-delivery-20261116.md) — outputs/h012_mobile_complete_20261116当前ZIP为“域58统一版”：Shell/Python启动强制58覆盖继承域，指南全部58，现有三个解压目录已同步并通过36文件SHA校验。支持Script Editor读当前Stage/Session、--check-intrinsics读USD/比对K/D/JSON、6.2自动识别/--check-env；模型哈希未改。七路RGB/TF/Clock/米制夹爪/cmd_vel/Odom已实测，横移yaw≤.024274°、72帧TF无环；继承头/躯干/lift限位。雷达暂缓；CTAG模型约86.38mm未对齐真机120mm，左腕/头部有标定边界；移动版2内嵌脚本，固定/双臂无脚本，启动及工具修法有独立证据。 此为英文四文件简版的来源，不再是最新交付。
+
+- [H012升降限位修正版（11-13来源版本）](h012-lift-limits-fix-20261113.md) — 用户发现原lift±0.7m会把上半身降进底盘；实际正向向下。outputs/h012_lift_fix_20261113把lift改为[-0.48,0]m，默认0，向上暂限480mm/导轨余27mm，非真机额定行程。60/240Hz各36.3秒全行程/两端越限/最高位转头通过，保守净空≥20.277mm；7+2RGB/原生Mimic回归通过。后续ROS2移动版继承此修正，见当前交付。
+
+- [H012最新七路RGB交付与头部防碰限位](h012-rgb7-head-limits-delivery-20261113.md) — 最新整机/双臂单文件USD及ZIP在outputs/deliver_h012_rgb7_20261113；整机7RGB/双臂2腕RGB，Camera图标隐藏但取图正常。头yaw±15°/pitch-1..60°、原生头部自碰撞及5立柱凸包，60/240Hz硬限位、碰撞开关A/B、7503组几何通过；躯干上限0禁止后仰、双臂官方角度已修。默认姿态/22Mimic/标定内嵌，无外部依赖；其它CAD限位及任意全身组合未真机核定。
+
+- [仅七路RGB，删除深度与额外右眼](seven-rgb-only-20261113.md) — 用户决定RGB-only：模型Camera/产品各7，删3Depth+ZED X额外右眼+自建ReviewCamera，观察用Kit Perspective。七路取图/原参数/原生view通过；新18765进程PID1046843、exec73667，旧7580已停。Studio over祖先须TraverseAll；当前引用匿名副本，未来扁平导出。未导出新USD。
+
+- [左腕按右腕标定镜像参考](left-wrist-mirrored-calibration-20261113.md) — 用户明确对称复用；左右RGB统一640×480及K/D，左外参按局部Y反射并校正相机手性，标记derived而非左实测。9.2秒开合/±25°转腕138帧两指/两垫均可见，仍在下沿部分裁切。18765/7580暂停左腕，Sensor常更0；未导出。未来左单臂导出须prune跨侧来源元数据关系。
+
+- [真机腕筒石墨黑、腕相机/支架银色与胸口实测内参](wrist-photo-chest-info-20261113.md) — 用户照片及补充明确银色相机与连接link；CTAG长筒黑色半光泽、指机构黑/销轴银。胸口CameraInfo640×480的K/D8已应用，用户明确“外参先不管”故保留CAD挂载；右腕标定保持。静态取图/字段读回通过，18765/7580暂停近景、Sensor常更0、未导出。
+
+- [视口高清显示与标定分辨率分离](shell-viewport-quality-20261113.md) — 用户嫌低清后，将普通视口1920×1080、右腕4:3视口1920×1440，DLSS质量档；所有切视角入口同步，保留30FPS与按需Sensor。实际截图已验，内外参及Sensor采集分辨率未改，18765保留用户自由视角、未导出。
+
+- [右腕手眼外参已应用与TCP/法兰证据](right-wrist-handeye-applied-20261113.md) — JSON20组关节/TCP匹配厂家MDH法兰（数值最大0.0405mm，非真机精度），当前arm6须补67mm端面变换并做OpenCV→USD轴转换。右腕RGB X/K/D已应用；Depth仍标称。9.2秒开合/±25°转腕138帧均见两指/两垫，但轮廓在下沿有裁切。同日新发“(1).json”与原件字节完全一致，仍只对应右腕RGB；左RGB保持640×360标称/CAD，右为640×480实测/手眼，故视角不同。未导出。
+
+- [相机语义命名与标定实况复核](shell-camera-names-calibration-audit-20261113.md) — 7硬件组/11Camera按位置+型号命名，旧接口别名兼容；右腕640×480实测K/D确已应用，但TCP手眼X未套，其他仍名义FOV近似，不能称全部真实标定。新会话7580/18765在初始化前命名，10路取图与双腕两指通过、Sensor常更0，旧USD未更新；热改复用RP失败证据保留。
+
+- [CTAG银白销轴与金属高光服务预览](ctag-metal-material-preview-20261113.md) — 原网格销轴与连杆合并，按Ø4mm贯穿销轴包络分12个面子集，银白metallic1/roughness0.18；黑色机构有高光、指垫橡胶、白色本体亮面。30网格/3216银白面；几何/物理/相机摘要全同，18765暂停右近景、Sensor常更0，旧4USD未更新。
+
+- [官方master比对、真正灯孔及最新钟向校正](ctag-master-indicator-hole-20261113.md) — 用户确认问的是格兰头正对面的状态灯孔，非之前Ø9.2沉孔；CAD后方为外接指示灯电路板。本地changingtek-master的15STL+URDF/2Xacro/CSV与来源19/19同。发现旧补件坐标钟向误用，已改CAD Z→ROS-Y、固定安装补180°，保留下出线并使灯孔朝上；新服务87262/18765最终各153帧可见两指。当前暂停灯孔近景，旧4USD仍未更新；见indicator_final_verified_motion及新日志。
+
+- [CTAG官方来源与小孔核对](ctag-source-small-hole-20261113.md) — 15个本体/手指STL已与厂家官网链接的Gitee指定commit逐个SHA256核验，15/15一致；当前USD仍属本地适配，格兰头取自厂商STEP经销镜像。近法兰圆孔是原STL阶梯沉孔（网格约Ø9.2/Ø4.3），更像紧固安装孔但具体用途未有厂家说明，不能冒认出线/指示灯/复位孔。
+
+- [完整CAD格兰头与下出线服务预览](ctag-gland-preview-20261113.md) — 用户明确真机线朝下；当前18765新会话已补左右M10格兰头/短线，均朝下背离上方相机。每侧234几何样本最小净空24.89mm；20.4秒原生转腕/开合，左右各153帧均见两指/两垫。当前暂停在右出线近景，有中文切换面板，0 Sensor常更；未导出，旧4份USD未更新。新启动日志与恢复入口在outputs/ctag_gland_preview_20261113，长线束柔性未模拟。
+
+- [CTAG格兰头缺件与方向证据修正](ctag-gland-orientation-20261113.md) — 用户近景中的凸出件为厂家STEP明确命名的“M10格兰头”及短线；现ROS简化STL无完整外形。原socket_orientation把+Y特征当实际插口证据不足，不能继续视为真机朝向已验。原CAD以Z向上看时格兰头在Z+侧，但未找到强制朝上安装规定。完整STEP/PDF及核对数据在outputs/ctag_orientation_audit_20261113；未改当前模型/交付。
+
+- [URDF20261112原始交付包完整性检查](urdf20261112-package-audit-20261113.md) — 原RAR36文件hash全符、28link/27joint与28STL齐全；ZX4质量/惯量全0，碰撞复用169万面外观，缺TCP/零位与参数确认资料、urdf.rviz。累计导出日志有组件加载失败，须对方对照CAD解释；本轮仅离线检查，未改源或验证动力学。
+
+- [当前双腕相机真实跟随检查](wrist-camera-follow-20261113.md) — 下垂前伸姿态在18765真实转腕：第6轴±30°、第5轴±8°，23.4秒/5616步；左175帧/右176帧均见两指和两垫，实际渲染矩阵旋转跨度60°，跟随误差≤0.265mm/0.080°。录像/对比图在outputs/wrist_camera_follow_20261113。临时参照板已移除，原4份USD未改；最终暂停在右腕视口、Sensor产品0。
+
+- [参考图下垂前伸姿态与最新内嵌USD交付](shell-folded-usd-delivery-20261113.md) — 最新4个单文件USD在outputs/humanoid_folded_20261113/export：整机、含躯干肩座的双臂、左右单臂；约34.85MiB ZIP。灰色/对称前伸姿态，home/native mimic/相机均内嵌且外部资产/JSON依赖0，无RenderProduct。四份240Hz及整机60Hz新进程重开/正常重力开合通过；子机器人必须保留Newton根自碰撞false字段。服务暂停在新姿态。
+
+- [外壳人形USD原生内嵌配置](shell-usd-embedded-settings-20261113.md) — 当前18765已内嵌默认FK/JointState、22条PhysX原生夹爪约束、11Camera/7路及实测右腕K/D，不需单独读3个JSON，仍未导出/按需渲染。关键是移除从动驱动和软件重复写入；单臂/整机各6.2秒及当前服务8.4秒通过，关系误差≤8.1e-5rad。旧导出器需适配后才能交新版本。
+
+- [外壳人形按实际部位命名](shell-robot-naming-20261113.md) — 当前18765会话61项改名，49DOF/58links保留；双臂left/right_arm_1..6、升降/躯干俯仰/头/轮组按实测部位命名。8.4秒原生运动及双腕取图通过，仍按需渲染、未导出；完整名称映射在outputs/humanoid_named_20261113。NamespaceEditor会话relocates后须重建Sensor，再重建Articulation包装器及解除失效锁存。
+
+- [灰色机身、七路相机与动态检查](shell-gray-seven-cameras-20261112.md) — 18765服务灰色；右腕D435/640×480实测K/D已应用。38.18秒两段真实PhysX：双腕各1145采样均见两指，但转头时左右环视边缘仍挡约4.1%/14.1%；静态通过不能代替动态。用户反馈卡后改默认按需，空闲只视口、检查只双腕持续，其余关键帧；停用GPU缓存不可读，暂停取图需Rep零时间步刷新+CPU副本。证据dynamic_check/，未导出。
+
+- [H012概念配色与USD视觉副本](h012-humanoid-material-20261112.md) — 用户纠正仅两指纯黑，腕壳/腕相机/夹爪本体白色；最新整机与左右臂在outputs/h012_material_white_wrist_20261112/export/，原配色保留。6.2成像/绑定与静态差异通过，原几何/运动/物理未改；整机须保留textures/，本次未重跑动力学或量化训练收益。
+
+- [外壳人形对称待机与最新USD交付](humanoid-arm-symmetry-20261112.md) — 用户授权对称后，Y/Z1与6各+90°形成限位内对称待机，原零位/安装/网格保留；优先用outputs/humanoid_symmetric_20261112/export/。3份USD正常重力23.7秒通过，TCP镜像差≤0.015mm、双指可见、插口背离相机、净空通过；新姿态六轴增量均反号，须按home_pose初始化。
+
+- [外壳版人形拼接与正常重力USD交付](shell-humanoid-ctag-20261112.md) — 双爪180°、插口背离相机。原CAD臂/机身驱动增益为0，正常重力下坠；后续用旧RM65仿真参考补齐，优先用交付目录simulation_ready/：整机49DOF、左右单臂各18DOF，9.81重力23.4秒六轴/开合通过，有视频和新ZIP。独立根/层缓存注意事项及原失败证据保留。
+
+- [双臂肩座接口朝向与旧数据兼容性待核验](arm-mount-data-compatibility-20261111.md) — 用户确认左右肩座接口应朝后、当前仿真不符；已查当前URDF与近期CPU/GPU数据身份和记录字段，旧验收仅旧装配有效；正确旋转/零位映射、迁移与接触重验未完成，原资产/数据保留。
+
+- [GPU PhysX与CUDA批量阀门控制](humanoid-valve-gpu-20261110.md) — GPU物理/状态/接触/融合Warp IK/批量目标均实测CUDA，真实GPU4/4与GUI承载中停止通过；1/4各2次CPU/GPU对照，GPU4吞吐为GPU1的1.89倍但低于CPU4约24.5%，默认CPU、GPU可选；CCD差异明确、原视口恢复。
+
+- [人形批采首轮加速与独立视觉域](humanoid-valve-lab-speed-randomization-20261110.md) — 1个Lab进程，完整397/每机96碰撞隔离证明、共享反馈、单个平铺渲染产品、LZF；四环境154→60秒，运行吞吐比新单环境高9.3%、含启动高45.5%；独立NVIDIA背景/地面/9顶部灯、GUI/接触/停止均验收。
+
+- [人形批采慢且同质的初诊](humanoid-valve-lab-throughput-20261110.md) — 优化前同配RGB/预览：1环境21.1秒、4环境153.7秒，吞吐反低45%；根因为逐套控制/全场397形状/额外成像。后续已按上一条完成首轮加速和视觉随机化，本文保留旧基线。
+
+- [人形阀门4环境Lab真实接触采集](humanoid-valve-lab-20261109.md) — 4套RM65/CTAG2F120+被动阀门，原状态机协作同线程，最终4/4约90.14°、4256状态/532RGB；官方ContactSensor必须打开Lab默认关闭的contact processing，GUI实时/停止已验；吞吐与随机化未验收。
+
+- [Isaac Lab批采实时四宫格](l3-live-preview-20261109.md) — 前4路真实RGB/任务反馈，预览与训练RGB独立；固定4相机、130帧动态、4环境15/15、RGB8/8及停止验收；无可视化器须显式泵Lab RTX。
+
+- [NVIDIA轻量网格厂房背景](nvidia-factory-backgrounds.md) — 暂不用工厂扫描；37类官方资产/6场景/4地面，默认换地面，顶部9灯较亮且色温小幅变化；整组支撑与视野内重试摆位、72回归。禁止Hydra热重建。
+
+- [按采集相机一键预览背景与光照](camera-view-randomization-preview.md) — 用户选第三人称；新增随机/种子预览/恢复，只改可见背景外观与成像光照，不默认生成地面物体；原生状态/物理材质保持，53回归。
+
+- [XRoboToolkit 6.2主线程VR示教](vr-teaching-xrobotoolkit.md) — 新原始位姿入口、双臂相对IK/离合/夹爪与停控；213合成回放样本读回，非臂目标保持；真实SDK无头显位姿，硬件联调未完成。
+
+- [Genie／SimScene 场景与数采联动](genie-simscene-20261106.md) — Genie结果转版本化SimScene方案、逐物体编辑/随机化及场景元数据；195帧RGB真实阀门采集和HDF5读回通过，保留失败证据，独立worker禁用。
+
+- [采集插件内视觉域随机化](collection-plugin-randomization.md) — 内联开关/种子/递增，Genie与SimScene背景接入；真实UI两回合337状态/337RGB，停止与回滚、13组原生状态保持；44回归，最终暂停。
+
+- [阀门全开下降与快速松爪](valve-open-after-descent-20261106.md) — 用户纠正先下降再合爪、松爪后再抬；三阀固定台架GUI实测全开接近、实际转动与脱离后退出。
+
+- [Genie Docker 与接触数采集成](genie-integration-20261106.md) — Codex选资产、原Genie布局/DSL、6.2背景/光照随机化和实际值记录；阀1正反转368帧RGB，USD未知API/层强度/视锥与相机属性resync已处理，物理随机化及Lab接触并行未验。
+
+- [动力柜旋钮把手中部对轴与连续转动](cabinet-knob-continuous-20261106.md) — 用户纠正夹把手中部、中心对轴并加深；轴向分件、自由轴二次夹稳与载荷反馈，固定台架往返通过，停止后暂停并显式退出。
+
+- [simManager 阀门代码与人形迁移核对](simmanager-valve-migration-20261106.md) — 原采集器在本地 origin/dev 历史，当前 dev 未包含；人形已有三阀固定台架真实接触，批量随机化与 ROS bag 尚未迁入。
+
+- [人形数采中文插件](human-data-plugin-20261106.md) — 桌面自动展示，GUI实测阀1含RGB、阀2及绿色按钮走位按压；准备中停止不重启；解决相机预热与运动学锚点速度写入。
+
+- [人形接触操作数采](human-contact-data-collection-20261105.md) — 6.2固定台架阀1正反转和168张第三人称RGB通过；渲染相位错开导致零图已修；曝光同步、官方格式和其它动作待验。
+
 - [文档、TODO与外部资产入口](documentation-todo-external-assets.md) — 用户再次反馈跳转多后，根README合并现状/资产/教程；TODO仅待办、docs仅参考；vla_data忽略链接保留，路径/版本仍待完善。
 
 - [平台定位与源码整理](repository-layout-20261103.md) — Real→Sim→Real主线、旧资产外置与恢复、tests集中；192项严格回归/公开克隆烟测，保留双远端历史与并行新文件。
@@ -50,8 +196,8 @@
 - [自动抓取（VR 菜单键）](auto-pick-menu-key.md) — 左手菜单键→抓最近物体；非阻塞状态机；grasp_planner 共用；遥测字段
 - [仿真臂 vs 官方 RM65](arm-model-vs-official-rm65.md) — 已重建：官方6轴(891mm与官方逐位相同)；腕壳旧夹爪安装板已切(cut_wrist_shell.py，相机在壳顶不受影响)；rm65变体+build脚本+5.x load_urdf修复(两步流程/defaultPrim/热reload失效)；config robot.name 已指向 rm65
 - [URDF 颜色不生效](urdf-materials.md) — 导入器把颜色做成 link 级 material_<hex>，但被更近的 mesh 级空壳 DefaultMaterial 盖住；去实例化 visuals 后摘掉它；必须从 GetPrototype 读才判得出来；官方 RM65/CT 的颜色表
-- [GUI 里手动驱动关节](gui-joint-control.md) — Physics Inspector 的 Joint Drives Target Position 滑块；写 USD targetPosition 不传 PhysX；Script Editor 用 standalone_server.EXECUTOR；必须跑服务否则夹爪散架；相机与夹爪同在 link_6，转 joint_6 无效
-- [GitHub/GitLab 推送链路](github-push-large-files.md) — ssh.github.com:443+SOCKS5；历史大文件 filter-repo 清洗；GH001；双远端双推(GitLab 子组 vla/RouteManager，main 受保护禁强推)；提交人已改 o_range
+- [GUI 里手动驱动关节](gui-joint-control.md) — 6.2源码/自带文档复核：Tools→Physics→Physics Inspector，Select Articulation后选Joint Drives Target Position滑块；旧软件mimic资产依赖服务，11-13原生约束USD另见新交付记录。本轮未操作GUI。
+- [GitHub/GitLab 推送链路](github-push-large-files.md) — ssh.github.com:443+SOCKS5；历史大文件 filter-repo 清洗；GH001；双远端双推(GitLab 子组 vla/RouteManager，main 受保护禁强推)；提交人已改 o_range；11-23 研发快照与每周五17:00同步约定、双端哈希核对和395项离线回归。
 - [抓取下降段抖动](auto-pick-descent-jitter.md) — 根因是每个笛卡尔路点发一次 `send_joint_command` → smoothstep 两端速度为 0 = N 次启停；改成 Catmull-Rom + 单条 smoothstep 时间律每帧流送；另附"别用墙钟算速度"的采样假象教训
 - [RM65 抓不住 vs 旧臂抓得住](rm65-grasp-vs-old-arm.md) — 失败在合爪接触几何：旧臂虎口偏 3.4° 咬棱、方块落进楔形锁死；RM65 虎口对正、指垫平贴零力接触。附完整排除清单 + 两个被证伪的假设 + 位姿矩阵约定坑
 - [抓不住/"抓住但抓不起来"根因链](rm65-grasp-failure-root-cause.md) — **结案**：三个缺陷叠加（夹爪连杆碰撞被剥、下降段在手臂没到位时就开跑 16°、夹爪驱动等效刚度只有 14 N·m/rad）；修完 0/N → 8/10，抬升 188mm 不滑
@@ -72,8 +218,20 @@
 - [背景场景渲染开销](backdrop-scene-render-cost.md) — NuRec 扫描吃满 GPU：可见 15~17fps / 隐藏 42~45fps；分辨率/采样/反射/render_interval **全无效**；crop 运行时改不了（插件换成代理 prim）；唯一对策 `set_scene_visible`；加载后头一分钟只有半速
 - [ROS humble 污染 py3.12 运行时](ros-env-python-pollution.md) — pink 扩展报 pinocchio 找不到子模块的真因；PYTHONPATH+LD_LIBRARY_PATH 两层，**/opt/ros/humble/lib 不能动**
 - [STEP→USD HOOPS 导入验收](step-hoops-import.md) — headless 调 hoops_core 转 STEP；原型实例化导致 Traverse 数不到 Mesh；mm 双层 wrapper + 180° 翻转落地；pxr 先开 stage 会搞崩 World；Gf Matrix3d.SetRow 按列存坑；6 开口曲面=相机/电机外购件
-- [L3中文插件与Isaac Lab批量采集](l3-isaaclab-batch.md) — 33任务、4环境66/66，RGB与合作停止；世界固定锚点与Lab3配置扫描坑，机构数据不是人形示教。
+- [L3中文插件与Isaac Lab批量采集](l3-isaaclab-batch.md) — 33任务、4环境66/66，RGB与合作停止；独立进度窗口/暂停刷新、按钮80/80读回；世界固定锚点与Lab3配置扫描坑，机构数据不是人形示教。
 - [电柜实际名称、前置走位与四轮八驱](mobile-asset-approach-swerve.md) — 原生4转向+4滚轮、参考±90、到位停稳门控、90度分支与停车反扭矩、参考提速。
 - [纯侧移与柜体净空纠正](pure-lateral-and-cabinet-clearance.md) — 禁止临时转车身代横移、停轮90对舵后斜坡、柜壳补碰撞/96覆盖、运输收臂与实时净空。
 - [轮脚包络拦截与安全退出](wheel-foot-envelope-recovery.md) — 整轮高投影误挡3cm脚，当前无碰但回正真会碰；用户要求默认自动回退：停稳/真实几何复核/一次退出重试/停止不重启，手动退离明确未完成。
 - [动作提速与面板对正](motion-speed-and-panel-facing.md) — 用户选择胸部垂直朝操作面；独立对正后固定朝向平移，首次机构误差0.78°通过；90°换轴10cm初轮19→13秒，近脚座仍慢。现场因阀门聊天独占暂停，显式锁定已验舵角的进一步优化仅离线，须配套恢复后验收。
+
+- [统一阀门工作站与行走布局](unified-workcell-plugin.md) — 中文统一入口/GUI菜单、顶部仅执行动作不录制、三阀真实转动接入；可移动布局与固定台架分模式，尚无移动驻车拧阀门连续认证。
+- [新场景走位按钮无反应](approach-startup-mixed-scene.md) — 禁用台架关节误入树导致空StopIteration；人物Capsule、厘米缩放与Trigger建模补齐。真实走到object_0、暂停后按压复位通过，最终到位停稳。
+- [界面按钮渲染重入与闪退](gui-render-callback-crash.md) — 日志为RTX重复begin frame崩溃；L3按钮改主循环队列，真实app update内Widget点击后无内嵌play，走位/按压复测通过，不能以HTTP直调替代UI验证。
+- [人形绿色按钮举臂后停止](button-arm-tracking-governor.md) — 第5轴10Nm饱和而目标持续前跑，原1.5秒等待误停；反馈约束插值、位置窗口停稳和明确失败记录，真实人形按压2.947mm并回撤通过。
+- [按钮保持亮灭、当前位置复用与运动抖动](button-state-position-jitter.md) — 有效按压沿切换并消抖；当前位姿/实际停稳/净空复用，合适时0底盘指令；五次轨迹+连续调速+单臂速度前馈，高频抖动下降73%～95%，三轮真实人形亮灭切换通过。
+- [已验证人形动作统一入口](verified-human-actions-unified.md) — 用户限定先接已验证动作：9入口/6接触资产；动力柜按钮/自由轴旋钮与3阀整合，台架模式明确；中央通道与0.8m停稳对正补齐完整绿色按钮长途流程，88项回归。
+- [下把手旋钮与螺丝压板人形接触](lower-handle-and-plate-robot-contact.md) — 用户纠正抓下把而非圆盘；径向分件、稳定指垫TCP、预配置双Pad报告，真实两档往返与压板投退完成；新台架对象3/14、调试折叠、重夹零位修复、95回归。
+
+- [语雀原生数采导图导入验收](yuque-mindmap-native-import.md) — 原生剪贴板修复白屏；初版108节点读回，紧凑版保留全部原内容并增加2个重点分组，字号20～32px、默认75%，保存刷新及原生导出验证。
+
+- [H012 实扫工厂交互场景](h012-factory-interactive-scenes-20261118.md) — 飞华管廊、凯米拉罐区、嘉利合设备间的 3 套 USD；扫描近远景与相机遮挡复核、柜面锚点、手轮与门扇往返验收。

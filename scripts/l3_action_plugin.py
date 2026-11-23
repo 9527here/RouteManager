@@ -5,6 +5,36 @@ from pathlib import Path
 
 
 class ChineseActionsMixin:
+    def _defer_ui(self, callback, label=None):
+        """UI事件只排队；World.play可能泵app.update，必须离开当前渲染更新再调用。"""
+        def submit():
+            self._ensure_actions()
+            if getattr(callback,'__name__','').startswith('stop'):
+                self._ui_requests.clear()
+            elif self._ui_requests:
+                self._status='上一条操作正在提交，请稍候'
+                return
+            self._ui_requests.append(callback)
+            self._status='操作已提交，正在等待主循环执行'
+            import time
+            try:
+                with (self.output/'ui_events.jsonl').open('a') as stream:
+                    stream.write(json.dumps({'wall_time':time.time(),'event':'queued',
+                        'button':label or getattr(callback,'__name__','操作'),'selected':self.selected},ensure_ascii=False)+'\n')
+            except (OSError,AttributeError):pass
+        return submit
+
+    def _drain_ui_requests(self):
+        self._ensure_actions()
+        if not self._ui_requests:return
+        callback=self._ui_requests.pop(0)
+        try:callback()
+        except Exception as error:
+            self._status='操作未启动：'+(str(error) or type(error).__name__)
+            import logging
+            logging.getLogger(__name__).exception('界面操作执行失败')
+        self._refresh_actions()
+
     def _ensure_actions(self):
         # 用户明确暂缓旧裸机模型的自碰撞验证；旧软件守卫不能继续锁死人形按钮。
         if not hasattr(self.executor, '_defer_self_collision'):
@@ -14,7 +44,7 @@ class ChineseActionsMixin:
             guard.enabled = False
         for name, value in {'_action_job': None, '_robot_busy': False, '_robot_cancel': False,
                             '_legacy_job': None, '_legacy_widgets': [],
-                            '_approach': None, '_pending_action': None,
+                            '_approach': None, '_pending_action': None, '_ui_requests': [],
                             '_http_error': None, '_status': '就绪，请选择资产和动作',
                             '_action_history': [], '_control_widgets': [], '_asset_widgets': []}.items():
             if not hasattr(self, name):
@@ -56,7 +86,7 @@ class ChineseActionsMixin:
                 'Btn03': '动力柜红色指示灯（Btn03）'}.get(name, '动力柜操作按钮（' + name + '）')
 
     def _approach_busy(self):
-        return self._pending_action is not None or bool(self._approach and self._approach.busy)
+        return bool(getattr(self,'_ui_requests',())) or self._pending_action is not None or bool(self._approach and self._approach.busy)
 
     def _navigate_before(self, source, name, method, parameters):
         """操作目标和底盘到位绑定；位移/朝向未验收前不下发任何机构动作。"""
@@ -66,6 +96,10 @@ class ChineseActionsMixin:
             raise RuntimeError('底盘正在驶向操作位置，请等待到位或停止当前动作')
         approach = self._get_approach()
         if approach.at_target(name, source=source):
+            if hasattr(approach, 'accept_current_position'):
+                approach.accept_current_position(name, source)
+            if not self.executor.world.is_playing():
+                self.executor.world.play()
             return False
         state=approach.request(name, source=source)
         if state.get('phase') in ('failed','cancelled'):
@@ -81,8 +115,9 @@ class ChineseActionsMixin:
     def _step_approach(self, dt):
         approach = self._approach
         if approach is None:
-            return
+            approach = self._get_approach()
         try:
+            approach.observe_stationary()
             approach.step(dt)
             phase = approach.state.get('phase')
             pending = self._pending_action
@@ -234,7 +269,7 @@ class ChineseActionsMixin:
             state = self.runtime.states[job['device']]
             if self.queue:
                 if job['action'] == 'press_down' and state['pressed']:
-                    self._status = '已按下，指示灯亮；点击“松开复位”释放'
+                    self._status = '已按下，指示灯'+('亮' if state['indicator_on'] else '灭')+'；松开后保持此状态'
                 else:
                     phase = job['phases'] - len(self.queue) + 1
                     self._status = f"正在执行：{job['title']}（第 {phase}/{job['phases']} 步）"
@@ -294,17 +329,28 @@ class ChineseActionsMixin:
                 compatible &= angle in self.runtime.catalog[self.selected].get('detents_deg', [])
             release = action == 'release' and self._action_job and self._action_job['action'] == 'press_down'
             widget.enabled = bool(compatible and (not busy or release) and not self._robot_busy)
+        for widget,expected,angle in getattr(self,'_new_manipulation_widgets',[]):
+            supported=(self.selected=='object_3' if expected=='selector' else self.selected=='object_14')
+            valid=(angle in self.runtime.catalog.get(self.selected,{}).get('detents_deg',[]) if expected=='selector' else True)
+            widget.enabled=bool(kind==expected and supported and valid and not busy)
+        label=getattr(self,'_manipulation_capability_label',None)
+        if label is not None:
+            label.text=('当前绿色按钮已有真实按压流程，请用下方指定绿色按钮的人形入口。' if self.selected=='object_0_variant' else '当前长柄旋钮：抓下方把手两侧切档（新接触流程）' if self.selected=='object_3' else
+                '当前压板：旋拧上下螺母后拨动压板（新接触流程）' if self.selected=='object_14' else
+                '所选资产的人形接触流程尚未接入；机构调试不会让机械臂操作它。')
+        fixed=bool(self.executor.articulation._physics_view.shared_metatype.fixed_base) if hasattr(self.executor,'articulation') else False
         for widget in self._asset_widgets:
             widget.enabled = not busy
+        for widget in getattr(self,'_base_manual_widgets',[]):widget.enabled=not busy and not fixed
         if hasattr(self, '_robot_button_widget'):
             self._robot_button_widget.enabled = not busy and hasattr(self.executor, '_cabinet_probe')
         if hasattr(self, '_approach_button_widget'):
-            self._approach_button_widget.enabled = not busy
+            self._approach_button_widget.enabled = not busy and not fixed
         if hasattr(self, '_base_stop_widget'):
             self._base_stop_widget.enabled = bool(self._approach and self._approach.busy)
         if getattr(self, '_approach_label', None):
             state = self._approach.state if self._approach is not None else {}
-            text = state.get('message', '先选择资产；操作时底盘会先自动驶向对应工作位。')
+            text = state.get('message', '操作前检查当前位置；合适则保留底盘，不合适才自动走位。')
             if state.get('operation_yaw_rad') is not None and state.get('facing_error_deg') is not None:
                 text += f"\n胸部正对面板误差：{abs(state['facing_error_deg']):.1f}°"
             self._approach_label.text = text
@@ -314,14 +360,154 @@ class ChineseActionsMixin:
             else:
                 ready = name in getattr(getattr(self.executor, '_oxford_devices', None), 'devices', {})
             widget.enabled = ready and not busy
+        self._refresh_collection_widgets()
+        self._update_label()
+
+    def _refresh_collection_widgets(self, progress=None):
+        """后台批采状态不依赖桌面物理步，也不读取任何机构/机器人反馈。"""
         collecting = self._collect_process is not None and self._collect_process.poll() is None
         for widget in self._collect_widgets:
             widget.enabled = not collecting
-        if hasattr(self, '_collect_stop_widget'):
-            self._collect_stop_widget.enabled = collecting
-        if getattr(self, '_collect_label', None):
-            self._collect_label.text = self._collect_status
-        self._update_label()
+        for name in ('_collect_stop_widget', '_collect_progress_stop', '_collect_preview_stop'):
+            widget = getattr(self, name, None)
+            if widget is not None:widget.enabled = collecting
+        for name in ('_collect_label', '_collect_progress_label'):
+            widget = getattr(self, name, None)
+            if widget is not None:widget.text = self._collect_status
+        if progress is not None:
+            bar = getattr(self, '_collect_progress_bar', None)
+            total = progress.get('total_episodes', 0)
+            if bar is not None:
+                bar.model.set_value(min(1., max(0., progress.get('completed_episodes', 0)/total)) if total else 0.)
+
+    def _install_collection_updates(self):
+        import omni.kit.app
+        import weakref
+        old = getattr(self, '_collect_update_subscription', None)
+        if old is not None:old.unsubscribe()
+        owner = weakref.ref(self)
+        def update(event):
+            station = owner()
+            if station is None:return
+            # 场景切换后旧工位不可继续更新已销毁的面板。
+            if getattr(station.executor, '_l3_station', None) is not station:
+                station._collect_update_subscription.unsubscribe()
+                station._collect_update_subscription = None
+                return
+            station._poll_collection()
+            station._poll_collection_preview()
+        self._collect_update_subscription = omni.kit.app.get_app().get_update_event_stream().create_subscription_to_pop(
+            update, name='Isaac Lab后台批采进度（暂停时仍刷新）')
+
+    def _show_collection_progress(self):
+        import omni.ui as ui
+        window = getattr(self, '_collect_progress_window', None)
+        if window is None:
+            window = ui.Window(getattr(self,'_collect_progress_title','Isaac Lab 批量采集进度'), width=600, height=295)
+            window.frame.style = {'font_size':16}
+            with window.frame:
+                with ui.VStack(spacing=8):
+                    ui.Label('后台采集；可点击“查看实时画面”监看前4个环境。', height=30, word_wrap=True)
+                    ui.Label('首次启动需加载引擎和资产，请等待进度更新。', height=26)
+                    self._collect_progress_bar = ui.ProgressBar(height=24)
+                    self._collect_progress_label = ui.Label(self._collect_status, height=120, word_wrap=True)
+                    with ui.HStack(height=34):
+                        self._collect_progress_stop = ui.Button('停止并保存',
+                            clicked_fn=self._defer_ui(self.stop_collection, label='批采进度窗口：停止并保存'))
+                        ui.Button('打开数据目录', clicked_fn=lambda:self._open_collection_path(False))
+                        ui.Button('查看启动日志', clicked_fn=lambda:self._open_collection_path(True))
+                        ui.Button('查看实时画面', clicked_fn=self._show_collection_preview)
+            self._collect_progress_window = window
+        window.visible = True
+        window.set_active(True)
+        self._install_collection_updates()
+        self._refresh_collection_widgets()
+
+    def _show_collection_preview(self):
+        import omni.ui as ui
+        window = getattr(self, '_collect_preview_window', None)
+        if window is None:
+            window = ui.Window(getattr(self,'_collect_preview_title','Isaac Lab 多环境实时画面'), width=1000, height=1000)
+            window.frame.style = {'font_size':16}
+            self._collect_preview_provider = ui.ByteImageProvider()
+            self._collect_preview_provider.set_bytes_data([26,29,33,255], [1,1], strict=True)
+            with window.frame:
+                with ui.VStack(spacing=6):
+                    self._collect_preview_status = ui.Label('等待批采的真实相机画面…', height=38, word_wrap=True)
+                    ui.ImageWithProvider(self._collect_preview_provider,
+                        fill_policy=ui.IwpFillPolicy.IWP_PRESERVE_ASPECT_FIT,
+                        height=ui.Fraction(1))
+                    self._collect_preview_details = ui.Label('', height=150, word_wrap=True)
+                    with ui.HStack(height=34):
+                        self._collect_preview_stop = ui.Button('停止采集并保存', clicked_fn=self._defer_ui(self.stop_collection, label='实时画面：停止采集并保存'))
+                        ui.Button('查看采集进度', clicked_fn=self._show_collection_progress)
+            self._collect_preview_window = window
+        window.visible = True
+        window.set_active(True)
+        self._collect_preview_read_at = 0.
+        self._install_collection_updates()
+        self._refresh_collection_widgets()
+        self._poll_collection_preview()
+
+    def _poll_collection_preview(self):
+        import time
+        window = getattr(self, '_collect_preview_window', None)
+        if window is None or not window.visible:return
+        now = time.monotonic()
+        if now < getattr(self, '_collect_preview_read_at', 0.):return
+        self._collect_preview_read_at = now+.25
+        if self._collect_output is None:
+            self._collect_preview_status.text = '请勾选“显示多环境实时画面”，再开始一批采集。'
+            return
+        from scripts.l3_live_preview import read_frame
+        try:
+            metadata, rgba, signature = read_frame(self._collect_output, getattr(self, '_collect_preview_signature', None))
+            if rgba is not None:
+                import numpy as np
+                self._collect_preview_provider.set_data_array(np.frombuffer(rgba, dtype=np.uint8), metadata['size'], strict=True)
+                self._collect_preview_signature = signature
+            status = {'running':'实时采集中', 'completed':'采集完成，显示最后一帧',
+                      'cancelled':'采集已停止，显示最后一帧'}.get(metadata['status'], '采集画面')
+            age = max(0., time.time()-metadata['wall_time'])
+            if metadata['status']=='running' and age>5:
+                status = f'画面已暂停更新（距上一帧{age:.0f}秒），请查看采集进度/日志'
+            if metadata['status']=='running' and (self._collect_process is None or self._collect_process.poll() is not None):
+                status = '采集进程已结束，显示最后一帧；详情见进度/日志'
+            self._collect_preview_status.text = f"{status}｜监看{len(metadata['environments'])}/{metadata.get('total_environments',len(metadata['environments']))}个环境｜帧{metadata['frame_id']}｜仿真时间{metadata['simulation_time']:.2f}秒"
+            details = []
+            for row in metadata['environments']:
+                text = f"环境{row['env_id']+1}：{row['task_name']}"
+                if row.get('kind')=='humanoid_valve':
+                    angle,opening,left,right=row['feedback']
+                    text+=f"｜{row['phase_label']}｜实转{angle:.1f}°｜开口{opening:.0f}｜双指承载{'是' if left>0 and right>0 else '否'}"
+                elif 'feedback' in row:
+                    text += f"｜阶段{min(row['phase']+1,row['phase_count'])}/{row['phase_count']}"
+                    value = row['feedback'][0]
+                    text += (f'｜行程{value*1000:.2f}毫米' if row['kind']=='button' else
+                             f'｜角度{math.degrees(value):.1f}°' if row['kind']=='selector' else
+                             f"｜上/下螺母{value:.2f}/{row['feedback'][1]:.2f}圈")
+                details.append(text)
+            self._collect_preview_details.text = '\n'.join(details)
+        except FileNotFoundError:
+            process = self._collect_process
+            self._collect_preview_status.text = ('引擎/相机正在准备，等待第一帧…' if process is not None and process.poll() is None
+                else '本批暂无画面；请勾选“显示多环境实时画面”后启动新一批。')
+        except (OSError, ValueError, KeyError) as error:
+            self._collect_preview_status.text = '等待有效预览帧：'+str(error)
+
+    def _open_collection_path(self, log):
+        import subprocess
+        output = self._collect_output
+        path = (output/'launcher.log' if log else output) if output is not None else None
+        if path is None or not path.exists():
+            self._collect_status = '尚无输出文件，请先启动一次批量采集'
+            self._refresh_collection_widgets()
+            return
+        try:
+            subprocess.Popen(['xdg-open', str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError as error:
+            self._collect_status = '无法打开：' + str(error)
+            self._refresh_collection_widgets()
 
     def _update_label(self):
         if not getattr(self, 'label', None):
@@ -347,6 +533,7 @@ class ChineseActionsMixin:
         self._ensure_actions()
         if self._collect_process is not None and self._collect_process.poll() is None:
             self._collect_status = '已有采集任务正在运行'
+            self._show_collection_progress()
             return
         try:
             envs = self._collect_env_model.get_value_as_int()
@@ -369,6 +556,8 @@ class ChineseActionsMixin:
                        '--tasks', kind, '--output', str(output)]
             if self._collect_rgb_model.get_value_as_bool():
                 command.append('--rgb')
+            self._collect_preview_enabled = getattr(self, '_collect_preview_model', None) is not None and self._collect_preview_model.get_value_as_bool()
+            if self._collect_preview_enabled:command.append('--preview')
             environment = os.environ.copy()
             for key in ('DISPLAY', 'PYTHONPATH', 'LD_LIBRARY_PATH', 'VIRTUAL_ENV'):
                 environment.pop(key, None)
@@ -382,9 +571,15 @@ class ChineseActionsMixin:
             self._collect_process, self._collect_log = process, log
             self._collect_output = output
             self._collect_poll_at = 0.
-            self._collect_status = f'采集进程启动中，请等待 Isaac Lab 就绪\n输出：{output}'
+            self._collect_stop_requested = False
+            self._collect_preview_signature = None
+            if getattr(self, '_collect_preview_provider', None) is not None:
+                self._collect_preview_provider.set_bytes_data([26,29,33,255], [1,1], strict=True)
+            self._collect_status = f'后台采集进程已启动（PID {process.pid}），正在加载 Isaac Lab\n当前桌面场景不展示批量动作；请在此查看进度。\n输出：{output}'
         except Exception as error:
             self._collect_status = '采集未启动：' + str(error)
+        self._show_collection_progress()
+        if getattr(self, '_collect_preview_enabled', False):self._show_collection_preview()
         self._refresh_actions()
 
     def stop_collection(self):
@@ -394,6 +589,7 @@ class ChineseActionsMixin:
             self._collect_status = '当前没有正在运行的采集任务'
         else:
             (self._collect_output / 'STOP').write_text('用户请求停止采集\n')
+            self._collect_stop_requested = True
             self._collect_status = '已请求停止采集，等待保存当前数据并退出'
         self._refresh_actions()
 
@@ -419,9 +615,14 @@ class ChineseActionsMixin:
         total = progress.get('total_episodes', '?')
         if progress:
             self._collect_status = f'{title}：{done}/{total} 回合'
+            if 'successful_episodes' in progress:
+                self._collect_status += f"；{progress['successful_episodes']} 回合达标"
             if progress.get('message'):
                 self._collect_status += '\n' + str(progress['message'])
             self._collect_status += '\n输出：' + str(self._collect_output)
+        if self._collect_process.poll() is None:
+            if getattr(self, '_collect_stop_requested', False):
+                self._collect_status = '已请求停止采集，等待保存当前数据并退出\n输出：' + str(self._collect_output)
         code = self._collect_process.poll()
         if code is not None:
             if code == 2 and status == 'completed':
@@ -435,6 +636,7 @@ class ChineseActionsMixin:
                 self._collect_log.close()
                 self._collect_log = None
             self._collect_process = None
+        self._refresh_collection_widgets(progress)
 
     def legacy_action(self, source, name, action, target=None):
         """复用已验证机构，逐物理步推进；不在界面回调里阻塞等待运动。"""
@@ -635,6 +837,8 @@ class ChineseActionsMixin:
         if self.queue or self._robot_busy or self._legacy_job or self._approach_busy():
             self._status = '请先完成或停止当前动作'
             return
+        if getattr(self.executor,'_workcell_mode',None)not in (None,'mobile')and callable(getattr(self.executor,'_workcell_launch',None)):
+            self.executor._workcell_launch('human','l3_green');return
         self.selected = 'object_0_variant'
         try:
             if self._navigate_before('l3', self.selected, 'start_robot', {'cycles': cycles}):
@@ -675,6 +879,7 @@ class ChineseActionsMixin:
         import sys
         import types
         self._ensure_actions()
+        result=None
         try:
             if self._robot_cancel:
                 raise InterruptedError('已取消')
@@ -688,24 +893,109 @@ class ChineseActionsMixin:
                 exec(compile(path.read_text(), str(path), 'exec'), module.__dict__)
             self.executor._l3_robot_contact = sys.modules['l3_robot_contact'].L3RobotContact(self.executor)
             result = self.executor._l3_robot_contact.button(cycles=cycles)
-            self._status = '完成：人形按下亮灯、松开灭灯并回撤' if result['pass'] else '人形按压未达标，请检查反馈'
+            self._status = '完成：按压切换亮灭，松开保持状态，手臂已回撤' if result['pass'] else '人形按压未达标，请检查反馈'
             (self.output / 'plugin_robot_result.json').write_text(json.dumps(result, indent=2))
         except InterruptedError:
             self._status = ('碰撞保护已停止，手臂保持当前位置' if getattr(self, '_collision_stop', False)
                             else '已停止人形动作，手臂保持当前位置')
         except Exception as error:
+            import traceback
             self._status = '人形动作未完成：' + str(error)
+            (self.output / 'plugin_robot_failure.json').write_text(json.dumps({
+                'error_type': type(error).__name__, 'error': str(error),
+                'traceback': traceback.format_exc()}, ensure_ascii=False, indent=2))
         finally:
             guard = getattr(self.executor, '_collision_guard', None)
             if guard is not None:
                 guard.contact_allowed = False
             self._robot_busy = False
             self._robot_cancel = False
+            human=getattr(self.executor,'_workcell_human_state',None)
+            if human and human.get('action_id')=='l3_green':
+                human.update(status='completed' if result and result.get('pass') else 'failed',message=self._status)
+                root=getattr(self.executor,'_workcell_output',None)
+                if root:(Path(root)/'human_action_status.json').write_text(json.dumps(human,ensure_ascii=False,indent=2))
             self._refresh_actions()
             self.write()
 
+    def start_manipulation(self, action, target_deg=None, device=None):
+        import threading,os
+        self._ensure_actions();device=device or self.selected
+        if self.queue or self._robot_busy or self._legacy_job or self._approach_busy():
+            self._status='请先停止机构调试或等待当前动作完成';return
+        item=self.runtime.catalog.get(device,{})
+        if device not in ('object_3','object_14'):
+            self._status='此资产的人形夹持方案尚未验证，操作未执行';return
+        self.selected=device
+        if (getattr(self.executor,'_workcell_mode',None)!='manipulation' or getattr(self.executor,'_manipulation_device',None)!=device):
+            self.executor._workcell_launch('manipulation_action',{'device':device,'action':action,'target_deg':target_deg});return
+        state=self.runtime.states.get(device,{})
+        if action=='selector_to'and abs(math.degrees(state.get('angle_rad',0.))-float(target_deg))<3.:
+            self._status='已经在目标档位，无需重复操作';self._refresh_actions();return
+        if action=='plate_in'and state.get('connected'):
+            self._status='压板已经投入；请先投出，再测试人形投入';self._refresh_actions();return
+        if action=='plate_out'and state.get('out'):
+            self._status='压板已投出，无需重复操作';self._refresh_actions();return
+        self._robot_busy=True;self._robot_cancel=False;self._status='已提交：人形机械臂接触操作'
+        self.executor._workcell_human_state={'action_id':'l3_manipulation','status':'submitted','message':self._status,
+            'device':device,'execution_mode':'robot_contact','scene_mode':'manipulation'}
+        if not self.executor.world.is_playing():self.executor.world.play()
+        payload=json.dumps({'code':f'executor._l3_station.run_manipulation({action!r},{target_deg!r},{device!r})'}).encode()
+        url='http://127.0.0.1:'+os.environ.get('ROUTE_MANAGER_PORT','18765')+'/python'
+        def submit():
+            import urllib.request,urllib.error,time
+            for attempt in range(10):
+                try:
+                    with urllib.request.urlopen(urllib.request.Request(url,data=payload,headers={'Content-Type':'application/json'}),timeout=1200)as response:response.read()
+                    return
+                except urllib.error.HTTPError as error:
+                    if error.code==409 and attempt<9:time.sleep(.15);continue
+                    self._http_error='人形接触请求失败：'+str(error);return
+                except Exception as error:self._http_error='人形接触连接失败：'+str(error);return
+        threading.Thread(target=submit,daemon=True).start();self._refresh_actions()
+
+    def run_manipulation(self,action,target_deg,device):
+        import sys,types,time
+        try:
+            if getattr(self.executor,'_workcell_mode',None)!='manipulation' or getattr(self.executor,'_manipulation_device',None)!=device:
+                raise RuntimeError('需要进入所选资产的接触台架')
+            if not self.executor.articulation._physics_view.shared_metatype.fixed_base:
+                raise RuntimeError('新接触流程需要已固定的验证台架')
+            name='l3_manipulation';path=Path(__file__).with_name(name+'.py')
+            module=sys.modules.get(name)or types.ModuleType(name);module.__file__=str(path);sys.modules[name]=module
+            exec(compile(path.read_text(),str(path),'exec'),module.__dict__)
+            directory=self.output/'human_manipulation'/device/time.strftime('%Y%m%d_%H%M%S')
+            controller=module.L3Manipulation(self.executor,device,directory);self.executor._l3_manipulation=controller
+            result=controller.run(action,target_deg)
+            self._status=(result['message'] if result.get('already_at_target')else '完成：机械臂已实际操作并回撤' if result['pass']else'人形操作未达标，请检查反馈')
+        except Exception as error:
+            controller=getattr(self.executor,'_l3_manipulation',None)
+            if controller is not None:controller._hold_arm()
+            self._status='人形接触未完成：'+str(error)
+        finally:self._robot_busy=False;self._robot_cancel=False;self._refresh_actions();self.write()
+
+    def start_manipulation_recovery(self):
+        if self._robot_busy:self._status='请先停止当前人形动作';return
+        c=getattr(self.executor,'_l3_manipulation',None)
+        if c is None or not (getattr(c,'grasped',False)or getattr(c,'recovery_required',False)):
+            self._status='没有待退出的人形接触';return
+        self._robot_busy=True;self._robot_cancel=False
+        try:
+            if not self.executor.world.is_playing():self.executor.world.play()
+            c.release_and_retreat();c.recover_to_transport()
+            self._status='已松爪退出，原动作未自动重试'
+        except Exception as error:self._status='退出未完成：'+str(error)
+        finally:self._robot_busy=False;self._robot_cancel=False;self._refresh_actions()
+
+    def show_workcell_menu(self):
+        main=getattr(self.executor,'_workcell_window',None)
+        if main:
+            self.window.visible=False;main.visible=True
+
     def show_ui(self):
         import omni.ui as ui
+        def deferred_button(*args,clicked_fn=None,**kwargs):
+            return ui.Button(*args,clicked_fn=self._defer_ui(clicked_fn,label=args[0] if args else None) if clicked_fn else None,**kwargs)
         from l3_asset_labels import apply_scene_labels
         apply_scene_labels(self.runtime.stage, self.runtime.prefix, self.runtime.catalog)
         self._ensure_actions()
@@ -714,6 +1004,8 @@ class ChineseActionsMixin:
         old_demo = getattr(self.executor, '_operation_demo', None)
         if old_demo and getattr(old_demo, 'window', None):
             old_demo.window.visible = False
+        main=getattr(self.executor,'_workcell_window',None)
+        if main:main.visible=False
         self.window = ui.Window('电力柜动作控制', width=660, height=900)
         self.window.frame.style = {'font_size': 18, 'Button': {'font_size': 17}}
         self._control_widgets, self._asset_widgets, self._collect_widgets, self._legacy_widgets = [], [], [], []
@@ -722,9 +1014,10 @@ class ChineseActionsMixin:
             self._actions_scroll = ui.ScrollingFrame()
             with self._actions_scroll:
                 with ui.VStack(spacing=5, height=0):
-                    ui.Label('电力柜动作控制 · 15 件资产', height=28)
+                    ui.Label('电力柜人形操作 · 机构调试默认折叠', height=28)
+                    deferred_button('返回统一工作站（按钮／旋钮／阀门）',height=30,clicked_fn=self.show_workcell_menu)
                     ui.Label('参数为参考规格，待实测标定。', height=24)
-                    ui.Label('底盘：四轮独立转向/驱动；参考舵角 ±90°（待实测）', height=24)
+                    ui.Label('当前为固定台架，仅机械臂动作' if self.executor.articulation._physics_view.shared_metatype.fixed_base else '底盘：四轮独立转向/驱动；参考舵角 ±90°（待实测）', height=24)
                     ui.Label('常规行驶上限 0.25 m/s，接近目标自动减速（仿真参考）', height=24)
                     ui.Label('选择操作资产（按实际机构名称）', height=24)
                     self._asset_order = list(self.runtime.catalog)
@@ -740,40 +1033,66 @@ class ChineseActionsMixin:
                     selector.model.add_item_changed_fn(choose_asset)
                     self._asset_widgets.append(selector)
                     self.label = ui.Label('', height=110, word_wrap=True)
-                    ui.Label('先收纳双臂并正对柜门／面板，再保持朝向走位；停稳后操作', height=25)
+                    ui.Label('人形真实操作：下列按钮驱动机械臂执行',height=28)
+                    ui.Label('新流程对象：长柄两档旋钮、螺丝压板14；固定台架验证。',height=25)
+                    self._manipulation_capability_label=ui.Label('',height=55,word_wrap=True)
+                    self._new_manipulation_widgets=[]
+                    with ui.HStack(height=36):
+                        for angle in (-45.,0.,45.,90.):
+                            button=deferred_button(f'人形拧至 {angle:g}°',clicked_fn=lambda a=angle:self.start_manipulation('selector_to',a))
+                            self._new_manipulation_widgets.append((button,'selector',angle))
+                    with ui.HStack(height=36):
+                        for action,title in [('plate_out','人形：旋松螺母并投出压板'),('plate_in','人形：投入压板并旋紧螺母')]:
+                            button=deferred_button(title,clicked_fn=lambda a=action:self.start_manipulation(a))
+                            self._new_manipulation_widgets.append((button,'plate',None))
+                    deferred_button('人形：停止后的松爪退出',height=32,clicked_fn=self.start_manipulation_recovery)
+                    ui.Label('先检查当前位置；合适则保留底盘，不合适才收臂走位并对正', height=25)
                     ui.Label('受阻自动安全回退一次；点击“停止底盘”可取消', height=23)
                     with ui.HStack(height=34):
-                        self._approach_button_widget = ui.Button('移动到所选资产前', clicked_fn=self.approach_selected)
-                        self._base_stop_widget = ui.Button('停止底盘', clicked_fn=self.stop_base)
+                        self._approach_button_widget = deferred_button('移动到所选资产前', clicked_fn=self.approach_selected)
+                        self._base_stop_widget = deferred_button('停止底盘', clicked_fn=self.stop_base)
                     with ui.HStack(height=32):
-                        left=ui.Button('机器人左移约10厘米',clicked_fn=lambda:self.translate_base('left'))
-                        right=ui.Button('机器人右移约10厘米',clicked_fn=lambda:self.translate_base('right'))
-                        self._asset_widgets.extend([left,right])
+                        left=deferred_button('机器人左移约10厘米',clicked_fn=lambda:self.translate_base('left'))
+                        right=deferred_button('机器人右移约10厘米',clicked_fn=lambda:self.translate_base('right'))
+                        self._asset_widgets.extend([left,right]);self._base_manual_widgets=[left,right]
                     self.ui_callbacks['机器人左移10厘米']=lambda:self.translate_base('left')
                     self.ui_callbacks['机器人右移10厘米']=lambda:self.translate_base('right')
                     self._approach_label = ui.Label('', height=64, word_wrap=True)
                     self.ui_callbacks['移动到所选资产前'] = self.approach_selected
                     self.ui_callbacks['停止底盘'] = self.stop_base
-                    ui.Label('机构直接操作：点击后先走位，再驱动机构', height=23)
-                    rows = [[('按下并保持（亮灯）','button','press_down',None),('松开复位（灭灯）','button','release',None),('按压并复位','button','press',None)],
-                            [('切至 -45°','selector','selector_to',-45.),('切至 0°','selector','selector_to',0.),('切至 45°','selector','selector_to',45.),('切至 90°','selector','selector_to',90.)],
-                            [('投出（旋松后拨开）','plate','plate_out',None),('投入（拨回后旋紧）','plate','plate_in',None)]]
-                    for row in rows:
-                        with ui.HStack(height=34):
-                            for title, kind, action, angle in row:
-                                callback = lambda a=action,t=angle:self._ui_action(a,t)
-                                self.ui_callbacks[title] = callback
-                                button = ui.Button(title, clicked_fn=callback)
-                                self._control_widgets.append((button,kind,action,angle))
-                    ui.Label('人形机器人操作：' + self._asset_name('l3', 'object_0_variant'), height=24)
-                    self._robot_button_widget = ui.Button('人形右手：按压绿色按钮并复位',height=36,clicked_fn=self.start_robot)
+                    if callable(getattr(self.executor,'_workcell_launch',None)):
+                        from verified_human_actions import actions as verified_human_actions
+                        with ui.CollapsableFrame('其他已验证的人形动作（自动切换验证场景）',collapsed=True):
+                            with ui.VStack(spacing=4):
+                                ui.Label('切换会恢复对应场景初态；其余机构按钮保留直接操作。',height=26)
+                                for row in verified_human_actions():
+                                    if row['id']=='l3_green':continue
+                                    deferred_button(row['title'],height=30,clicked_fn=lambda key=row['id']:
+                                        self.executor._workcell_launch('human',key))
+                                ui.Label('旋钮1仅自由轴±30°验证；阀门保留已验固定台架。',height=26)
+                    ui.Label('指定绿色按钮的已验证人形操作：' + self._asset_name('l3', 'object_0_variant'), height=24)
+                    ui.Label('带灯按钮：有效按压切换亮灭，松开后保持（仿真控制逻辑）', height=24)
+                    self._robot_button_widget = deferred_button('人形右手：按压绿色按钮并复位',height=36,clicked_fn=self.start_robot)
                     self.ui_callbacks['人形按压'] = self.start_robot
                     self.ui_callbacks['停止当前动作'] = self.stop
                     with ui.HStack(height=34):
-                        ui.Button('停止当前动作',clicked_fn=self.stop)
-                        ui.Button('查看全部资产',clicked_fn=self.all_view)
-                        ui.Button('查看选中资产',clicked_fn=self.focus)
-                        ui.Button('查看人形',clicked_fn=self.overview)
+                        deferred_button('停止当前动作',clicked_fn=self.stop)
+                        deferred_button('查看全部资产',clicked_fn=self.all_view)
+                        deferred_button('查看选中资产',clicked_fn=self.focus)
+                        deferred_button('查看人形',clicked_fn=self.overview)
+                    with ui.CollapsableFrame('机构调试（不控制机械臂）', collapsed=True):
+                        with ui.VStack(spacing=4):
+                            ui.Label('只测试资产机构；不会驱动机械臂。', height=25)
+                            rows = [[('调试：按住机构','button','press_down',None),('调试：释放机构','button','release',None),('调试：机构按压回位','button','press',None)],
+                                    [('切至 -45°','selector','selector_to',-45.),('切至 0°','selector','selector_to',0.),('切至 45°','selector','selector_to',45.),('切至 90°','selector','selector_to',90.)],
+                                    [('投出（旋松后拨开）','plate','plate_out',None),('投入（拨回后旋紧）','plate','plate_in',None)]]
+                            for row in rows:
+                                with ui.HStack(height=34):
+                                    for title, kind, action, angle in row:
+                                        callback = lambda a=action,t=angle:self._ui_action(a,t)
+                                        self.ui_callbacks[title] = callback
+                                        button = deferred_button(title, clicked_fn=callback)
+                                        self._control_widgets.append((button,kind,action,angle))
                     with ui.CollapsableFrame('动力柜与迁移机构：已验证的机构操作', collapsed=True):
                         with ui.VStack(spacing=4, height=0):
                             ui.Label('这些按钮直接驱动机构；未载入的控件会禁用。', height=26)
@@ -781,7 +1100,7 @@ class ChineseActionsMixin:
                                                 ('Btn07','柜按钮7'), ('Lock_Btn','锁按钮')]:
                                 callback = lambda n=name:self.legacy_action('cabinet', n, 'press')
                                 display = self._asset_name('cabinet', name) + '：按下并回位'
-                                button = ui.Button(display, height=28, clicked_fn=callback)
+                                button = deferred_button(display, height=28, clicked_fn=callback)
                                 self._legacy_widgets.append((button, 'cabinet', name))
                                 self.ui_callbacks[title + '按压回位'] = callback
                                 self.ui_callbacks[display] = callback
@@ -790,7 +1109,7 @@ class ChineseActionsMixin:
                                     ui.Label(self._asset_name('cabinet', name), width=300)
                                     for angle in (-45., 0., 45.):
                                         callback = lambda n=name,a=angle:self.legacy_action('cabinet', n, 'turn', a)
-                                        button = ui.Button(f'{angle:g}°', clicked_fn=callback)
+                                        button = deferred_button(f'{angle:g}°', clicked_fn=callback)
                                         self._legacy_widgets.append((button, 'cabinet', name))
                                         self.ui_callbacks[f'{title}转至{angle:g}°'] = callback
                             for name, title in [('Btn01','柜顶指示灯1'), ('Btn02','柜顶指示灯2'), ('Btn03','柜顶指示灯3')]:
@@ -798,7 +1117,7 @@ class ChineseActionsMixin:
                                     ui.Label(self._asset_name('cabinet', name), width=300)
                                     for on, label in [(True,'点亮'), (False,'熄灭')]:
                                         callback = lambda n=name,v=on:self.legacy_action('cabinet', n, 'light', v)
-                                        button = ui.Button(label, clicked_fn=callback)
+                                        button = deferred_button(label, clicked_fn=callback)
                                         self._legacy_widgets.append((button, 'cabinet', name))
                                         self.ui_callbacks[title + label] = callback
                             for name, title, angles in [('isolator_switch','隔离开关',(0.,90.)),
@@ -807,18 +1126,18 @@ class ChineseActionsMixin:
                                     ui.Label(self._asset_name('oxford', name), width=200)
                                     for angle in angles:
                                         callback = lambda n=name,a=angle:self.legacy_action('oxford', n, 'turn', a)
-                                        button = ui.Button(f'转至 {angle:g}°', clicked_fn=callback)
+                                        button = deferred_button(f'转至 {angle:g}°', clicked_fn=callback)
                                         self._legacy_widgets.append((button, 'oxford', name))
                                         self.ui_callbacks[f'{title}转至{angle:g}°'] = callback
                             with ui.HStack(height=30):
                                 for action, title in [('press','急停：按下锁定'), ('unlock','急停：旋转解锁并回位')]:
                                     callback = lambda a=action:self.legacy_action('oxford', 'e_stop_button', a)
-                                    button = ui.Button(title, clicked_fn=callback)
+                                    button = deferred_button(title, clicked_fn=callback)
                                     self._legacy_widgets.append((button, 'oxford', 'e_stop_button'))
                                     self.ui_callbacks[title] = callback
                     ui.Separator(height=8)
-                    ui.Label('Isaac Lab 批量采集', height=28)
-                    ui.Label('独立环境采集机构操作数据；不等同于人形接触示范。', height=26, word_wrap=True)
+                    ui.Label('Isaac Lab 机构批量采集（无机器人接触）', height=28)
+                    ui.Label('独立环境采集机构数据；可用实时四宫格监看前4个环境。', height=40, word_wrap=True)
                     with ui.HStack(height=28):
                         ui.Label('采集任务', width=110)
                         tasks = ui.ComboBox(0, '全部动作', '按钮按压与复位', '旋钮档位切换', '螺丝压板投退')
@@ -846,13 +1165,24 @@ class ChineseActionsMixin:
                         self._collect_rgb_model = rgb.model
                         ui.Label('保存彩色图像（占用更多显存与磁盘）')
                         self._collect_widgets.append(rgb)
+                    with ui.HStack(height=26):
+                        preview = ui.CheckBox(width=24)
+                        self._collect_preview_model = preview.model
+                        preview.model.set_value(getattr(self, '_collect_preview_enabled', True))
+                        ui.Label('显示多环境实时画面（前4个环境，独立于保存RGB）')
+                        self._collect_widgets.append(preview)
                     with ui.HStack(height=34):
-                        start = ui.Button('开始批量采集', clicked_fn=self.start_collection)
+                        start = deferred_button('开始批量采集', clicked_fn=self.start_collection)
+                        self._collect_start_widget = start
                         self._collect_widgets.append(start)
-                        self._collect_stop_widget = ui.Button('停止采集并保存', clicked_fn=self.stop_collection)
+                        self._collect_stop_widget = deferred_button('停止采集并保存', clicked_fn=self.stop_collection)
+                        ui.Button('查看采集进度', clicked_fn=self._show_collection_progress)
+                        self._collect_preview_show_widget = ui.Button('查看实时画面', clicked_fn=self._show_collection_preview)
                     self._collect_label = ui.Label(self._collect_status, height=94, word_wrap=True)
                     self.ui_callbacks['开始批量采集'] = self.start_collection
                     self.ui_callbacks['停止采集并保存'] = self.stop_collection
+        self.ui_callbacks={key:self._defer_ui(callback,label=key) for key,callback in self.ui_callbacks.items()}
+        self._install_collection_updates()
         self._refresh_actions()
         panel = ui.Workspace.get_window('电力柜动作控制')
         viewport = ui.Workspace.get_window('Viewport')
