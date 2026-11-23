@@ -197,7 +197,7 @@
 - [仿真臂 vs 官方 RM65](arm-model-vs-official-rm65.md) — 已重建：官方6轴(891mm与官方逐位相同)；腕壳旧夹爪安装板已切(cut_wrist_shell.py，相机在壳顶不受影响)；rm65变体+build脚本+5.x load_urdf修复(两步流程/defaultPrim/热reload失效)；config robot.name 已指向 rm65
 - [URDF 颜色不生效](urdf-materials.md) — 导入器把颜色做成 link 级 material_<hex>，但被更近的 mesh 级空壳 DefaultMaterial 盖住；去实例化 visuals 后摘掉它；必须从 GetPrototype 读才判得出来；官方 RM65/CT 的颜色表
 - [GUI 里手动驱动关节](gui-joint-control.md) — 6.2源码/自带文档复核：Tools→Physics→Physics Inspector，Select Articulation后选Joint Drives Target Position滑块；旧软件mimic资产依赖服务，11-13原生约束USD另见新交付记录。本轮未操作GUI。
-- [GitHub/GitLab 推送链路](github-push-large-files.md) — ssh.github.com:443+SOCKS5；历史大文件 filter-repo 清洗；GH001；双远端双推(GitLab 子组 vla/RouteManager，main 受保护禁强推)；提交人已改 o_range；11-23 研发快照与每周五17:00同步约定、双端哈希核对和395项离线回归。
+- [GitHub/GitLab 推送链路](github-push-large-files.md) — ssh.github.com:443+SOCKS5；历史大文件 filter-repo 清洗；GH001；双远端双推(GitLab 子组 vla/RouteManager，main 受保护禁强推)；提交人已改 o_range；11-23 最新代码已合入 main；每周五北京时间17:00固定同步main、双端哈希核对；395项离线回归。
 - [抓取下降段抖动](auto-pick-descent-jitter.md) — 根因是每个笛卡尔路点发一次 `send_joint_command` → smoothstep 两端速度为 0 = N 次启停；改成 Catmull-Rom + 单条 smoothstep 时间律每帧流送；另附"别用墙钟算速度"的采样假象教训
 - [RM65 抓不住 vs 旧臂抓得住](rm65-grasp-vs-old-arm.md) — 失败在合爪接触几何：旧臂虎口偏 3.4° 咬棱、方块落进楔形锁死；RM65 虎口对正、指垫平贴零力接触。附完整排除清单 + 两个被证伪的假设 + 位姿矩阵约定坑
 - [抓不住/"抓住但抓不起来"根因链](rm65-grasp-failure-root-cause.md) — **结案**：三个缺陷叠加（夹爪连杆碰撞被剥、下降段在手臂没到位时就开跑 16°、夹爪驱动等效刚度只有 14 N·m/rad）；修完 0/N → 8/10，抬升 188mm 不滑
