@@ -25,6 +25,33 @@ def default_package():
     return Path(os.environ.get("ROUTEMANAGER_D3_PACKAGE", Path.home()/"data/第20版_20261120_D3清晰铭牌资产/D3测试柜_模型包"))
 
 
+def receipt_ready(package, receipt, actual, op):
+    if receipt.get("file_sha256") != actual:
+        return False
+    if "checks" in receipt:
+        checks = receipt["checks"]
+        return isinstance(checks, dict) and bool(checks) and all(v is True for v in checks.values())
+    # 新交付用同版本的检查器实测记录代替布尔检查表。两种滑块均须把 026 转开再回零。
+    if receipt.get("记录文件") != "检查器验收.json":
+        return False
+    try:
+        report = read_json(package/"检查器验收.json")
+        if report["cabinet_sha256"] != actual or report["inspector_rows"].get("Item026") is None:
+            return False
+        for mode in ("joint_state", "drive_target"):
+            rows = report["sliders"][mode]["026"]
+            if [r["state"] for r in rows] != [0, 1, 0]:
+                return False
+            if not all(abs(r["degrees"] - op["positions"][r["state"]]) < 1.7 for r in rows):
+                return False
+            off, on, reset = (r["levels"]["018"] for r in rows)
+            if not (on - max(off, reset) >= 45 and abs(reset-off) <= 8):
+                return False
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False
+    return True
+
+
 def assets(package, robot=None):
     package = Path(package).expanduser().resolve(strict=True)
     catalog = read_json(package/"cabinet.json")
@@ -44,9 +71,8 @@ def assets(package, robot=None):
     receipt = package/"验收记录.json"
     accepted = read_json(receipt) if receipt.is_file() else {}
     actual = digest(scene)
-    checks = accepted.get("checks",{})
     return package,robot,dict(cabinet_sha256=actual,receipt_sha256=accepted.get("file_sha256"),
-        package_ready=bool(checks) and all(v is True for v in checks.values()) and actual==accepted.get("file_sha256"),
+        package_ready=receipt_ready(package,accepted,actual,op),
         robot_sha256=expected,target_name=op["name"],target_deg=float(op["positions"][1]),operator=op["key"])
 
 
@@ -159,7 +185,7 @@ def run_ready(args):
         raise ValueError("续跑需要原批次目录")
     output = (args.output or ROOT/"outputs/power_eval"/dt.datetime.now().strftime("d3_%Y%m%d_%H%M%S_%f")).resolve()
     output.mkdir(parents=True,exist_ok=True)
-    snapshots = asset_files(package,[package/n for n in ("GGD_D3.usda","cabinet.json","d3_controls.py")]+
+    snapshots = asset_files(package,[package/n for n in ("GGD_D3.usda","cabinet.json","d3_controls.py","验收记录.json","检查器验收.json")]+
                             [p for folder in ("textures","mdl","optics") for p in (package/folder).rglob("*")])
     robot_files = asset_files(robot.parent,[robot,*((robot.parent/"components").rglob("*"))])
     code = Path(__file__).parent

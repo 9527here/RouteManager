@@ -7,6 +7,20 @@ from .protocol import JOINTS
 
 
 class PadKinematics:
+    @classmethod
+    def from_feedback(cls, joint_frames, limits, poses, q, tip, rotation):
+        """外部 ROS 客户端用同一采样时刻的 TF 与关节角建立局部 IK。"""
+        chain = cls.__new__(cls)
+        chain.limits = np.asarray(limits)
+        chain.reference_q = np.asarray(q)
+        chain.tip, chain.reference_rotation = tip, rotation
+        chain.origins, chain.axes = [], []
+        for parent, local_point, local_axis in joint_frames:
+            frame = poses[parent]
+            chain.origins.append(frame[:3,:3] @ local_point + frame[:3,3])
+            chain.axes.append(frame[:3,:3] @ local_axis)
+        return chain
+
     def __init__(self, stage, root):
         from pxr import Usd, UsdGeom, UsdPhysics
         prims = {p.GetName(): p for p in Usd.PrimRange(root)

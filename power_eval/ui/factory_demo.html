@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>原动力柜现场演示 · RouteManager</title>
+  <link rel="stylesheet" href="/ui/catalog.css"><link rel="stylesheet" href="/ui/factory_demo.css">
+  <script defer src="/ui/factory_demo.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <header class="mast"><div class="wrap mast-inner">
+    <a class="brand" href="/">RouteManager</a>
+    <nav class="main-nav" aria-label="工作台导航"><a href="/">任务库</a><a href="/factory/">工厂场景</a><a aria-current="page" href="/factory/demo">现场演示</a></nav>
+  </div></header>
+  <main class="wrap" id="main">
+    <header class="intro">
+      <p class="context">H012 机器人 · Isaac Sim 6.2</p>
+      <h1 id="scene-title">原动力柜现场演示</h1>
+      <p id="scene-description">让 H012 右手连续按两次绿色按钮 Btn05，观察每次松手后的灯态。</p>
+    </header>
+    <section hidden id="lijia-position" aria-label="D3 安装坐标">
+      <h2>GGD-D3 柜位</h2>
+      <p id="d3-coordinates">正在读取 D3 根原点…</p>
+      <p><a href="/factory/lijia-3dgs/files/d3_pose.json" target="_blank" rel="noopener">坐标与四元数</a> · <a href="/factory/lijia-3dgs/files/verification/d3_ground_truth.json" target="_blank" rel="noopener">验收回读</a> · <a href="http://127.0.0.1:18774/sim/ground_truth?object_ids=d3_01" target="_blank" rel="noopener">实时查询 d3_01</a> · <a href="/factory/lijia-3dgs/files/map_overview.png" target="_blank" rel="noopener">查看柜位图</a> · <a href="/factory/lijia-3dgs/files/ros_map.zip">下载导航栅格</a> <a id="lijia-package" href="/factory/lijia-3dgs/files/礼嘉3DGS_H012双柜评测场景.zip" hidden>下载完整场景包</a></p>
+    </section>
+    <div class="demo-workspace">
+      <section class="controls" aria-label="演示控制">
+        <div class="control-block">
+          <h2>Isaac 窗口</h2>
+          <p id="window-status" role="status">正在连接工作台…</p>
+          <button type="button" id="open" disabled>打开 Isaac Sim</button>
+          <p class="minor" id="sensor-mode"></p>
+        </div>
+        <div class="control-block">
+          <h2>机器人指令</h2>
+          <p>参考轨迹（逆运动学） · 种子 42。第一次按下后亮，第二次按下后灭。</p>
+          <button type="button" id="send" class="primary-action" disabled>连续按两次 Btn05</button>
+          <button type="button" id="stop" hidden>停止本次指令</button>
+          <p id="run-status" role="status">等待 Isaac 窗口。</p>
+        </div>
+        <p id="error" role="alert" hidden></p>
+      </section>
+      <section class="preview" aria-labelledby="preview-title">
+        <div class="preview-head"><h2 id="preview-title">Isaac 窗口画面</h2>
+          <div class="views" role="group" aria-label="切换 Isaac 窗口视角">
+            <button type="button" data-view="auto" aria-pressed="true" disabled>自动切换</button>
+            <button type="button" data-view="side" aria-pressed="false" disabled>机械臂侧视</button>
+            <button type="button" data-view="button" aria-pressed="false" disabled>按钮近景</button>
+            <button type="button" data-view="row" aria-pressed="false" disabled>双柜暂存</button>
+            <button type="button" data-view="gallery" aria-pressed="false" disabled>管廊工位</button>
+            <button type="button" data-view="conveyor" aria-pressed="false" disabled>输送线</button>
+            <button type="button" data-view="receiving" aria-pressed="false" disabled>收货月台</button>
+          </div>
+        </div>
+        <figure><div class="frame"><p id="placeholder">窗口打开后，这里显示同一视口的画面。</p>
+          <img id="frame" alt="Isaac Sim 中的 H012 和原动力柜" hidden></div>
+          <figcaption><span id="view-status">等待视口</span><span id="lamp">Btn05 灯态待采样</span></figcaption>
+        </figure>
+      </section>
+    </div>
+    <section class="events" aria-labelledby="events-title">
+      <div class="section-head"><h2 id="events-title">本轮按放记录</h2><a id="transcript" hidden target="_blank" rel="noopener">查看原始请求与响应</a></div>
+      <p id="events-empty">有效按压或松手后，这里会出现一条仿真记录。</p>
+      <div class="table-scroll" id="table" hidden><table><thead><tr><th>序号</th><th>仿真时间</th><th>操作</th><th>操作前</th><th>操作后</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+  </main>
+</body>
+</html>

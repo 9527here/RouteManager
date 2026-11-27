@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f6f7">
-  <title>电力操作评测 · RouteManager</title>
+  <meta name="theme-color" content="#faf9f5">
+  <title>台架按钮评测 · RouteManager</title>
   <link rel="icon" type="image/png" href="/ui/mark.png">
+  <link rel="stylesheet" href="/ui/identity.css">
   <link rel="stylesheet" href="/ui/console.css">
   <script src="/ui/workbench.js" defer></script>
 </head>
@@ -13,65 +14,58 @@
   <a class="skip" href="#workspace">跳到评测配置</a>
   <header class="topbar">
     <div class="shell masthead">
-      <a class="brand" href="#top" aria-label="RouteManager 工作台首页">RouteManager</a>
+      <a class="brand" href="/" aria-label="返回任务库">RouteManager</a>
       <nav class="topnav" aria-label="工作台导航">
-        <a href="#workspace" aria-current="location">评测配置</a>
+        <a href="#workspace" aria-current="location">按钮评测</a>
         <a href="/d3">D3 旋钮</a>
         <a href="#batches">批次记录</a>
         <a href="#comparison" id="comparison-link" hidden>配对实验</a>
       </nav>
       <span class="connection" id="connection" data-state="pending">
-        <i class="led" aria-hidden="true"></i><span>正在连接</span>
+        <span>正在连接</span>
       </span>
     </div>
   </header>
-  <main class="shell">
-    <header class="page-heading">
-      <div>
-        <h1 id="page-title">电力操作评测</h1>
-        <p class="page-meta">RM65 单右臂配 CTAG2F120 夹爪</p>
-      </div>
-      <p class="page-meta">Isaac Sim 6.2（CPU PhysX）</p>
+  <main class="shell bench-content">
+    <header class="bench-heading">
+      <h1 id="page-title">台架按钮评测</h1>
+      <p>选好按钮和按压顺序，查看每次是否按对、松手后是否复位。</p>
     </header>
-
     <form id="setup" class="workspace">
       <section class="panel config" id="workspace" aria-labelledby="config-title">
         <div class="panel-heading">
-          <h2 id="config-title">评测配置</h2>
+          <h2 id="config-title">按钮评测配置</h2>
           <button class="text-action" type="reset">恢复默认</button>
         </div>
         <div class="config-body">
+          <p class="fixture-info">H012 右臂配 120 mm 夹爪，使用 Isaac Sim 6.2。</p>
           <fieldset>
-            <legend>台架任务</legend>
+            <legend>要按哪些按钮</legend>
             <div class="task-lane" role="group" aria-labelledby="single-press">
-              <span class="task-lane-label" id="single-press">单钮</span>
+              <span class="task-lane-label" id="single-press">按一次</span>
               <label class="choice">
                 <input type="checkbox" name="tasks" value="press_green" checked>
-                <span class="task-path" aria-hidden="true"><i class="cap green"></i></span>
                 <span>按绿钮</span>
               </label>
               <label class="choice">
                 <input type="checkbox" name="tasks" value="press_red" checked>
-                <span class="task-path" aria-hidden="true"><i class="cap red"></i></span>
                 <span>按红钮</span>
               </label>
             </div>
             <div class="task-lane" role="group" aria-labelledby="ordered-press">
-              <span class="task-lane-label" id="ordered-press">顺序</span>
+              <span class="task-lane-label" id="ordered-press">按顺序</span>
               <label class="choice">
                 <input type="checkbox" name="tasks" value="green_then_red" checked>
-                <span class="task-path" aria-hidden="true"><i class="cap green"></i>›<i class="cap red"></i></span>
-                <span>先绿后红</span>
+                <span>先按绿钮，再按红钮</span>
               </label>
               <label class="choice">
                 <input type="checkbox" name="tasks" value="red_then_green" checked>
-                <span class="task-path" aria-hidden="true"><i class="cap red"></i>›<i class="cap green"></i></span>
-                <span>先红后绿</span>
+                <span>先按红钮，再按绿钮</span>
               </label>
             </div>
           </fieldset>
           <fieldset>
-            <legend>指令测试集</legend>
+            <legend>测试指令</legend>
             <div class="choices" id="language"></div>
           </fieldset>
           <div class="field-grid two">
@@ -86,7 +80,11 @@
             </select></label>
           </div>
           <div class="field-grid sampling">
-            <label>测试种子<input name="seeds" type="text" placeholder="默认 10 个独立种子" autocomplete="off"></label>
+            <div class="seed-field">
+              <label for="eval-seeds">测试种子</label>
+              <input id="eval-seeds" name="seeds" type="text" placeholder="默认 10 个独立种子" autocomplete="off" aria-describedby="seed-error">
+              <small id="seed-error" class="field-error" aria-live="polite"></small>
+            </div>
             <label>每种子重复次数<input type="number" name="repeats" min="1" step="1" value="2" required></label>
             <label>最长控制步数<input type="number" name="horizon" min="1" step="1" value="180" required></label>
           </div>
@@ -96,11 +94,11 @@
           </label>
         </div>
         <details class="disclosure" id="controls">
-          <summary>初态、扰动与动作表示<span class="chevron" aria-hidden="true"></span></summary>
+          <summary>起始位置、干扰和控制方式<span class="chevron" aria-hidden="true"></span></summary>
           <div class="field-grid three">
-            <label>初始关节分布<select name="initial"><option value="nominal">标准</option><option value="perturbed">扩大扰动</option></select></label>
-            <label>回合内扰动<select name="disturbance"><option value="none">关闭</option><option value="joint_offset">短时关节偏移</option></select></label>
-            <label>动作表示<select name="action-mode"><option value="joint">六轴绝对关节位置</option><option value="ee">指垫位置与朝向</option></select></label>
+            <label>起始关节位置<select name="initial"><option value="nominal">标准</option><option value="perturbed">扩大扰动</option></select></label>
+            <label>运行中施加干扰<select name="disturbance"><option value="none">关闭</option><option value="joint_offset">短时关节偏移</option></select></label>
+            <label>控制方式<select name="action-mode"><option value="joint">六轴绝对关节位置</option><option value="ee">指垫位置与朝向</option></select></label>
           </div>
         </details>
         <details class="disclosure" id="sources">
@@ -124,6 +122,7 @@
         </div>
       </section>
 
+      <div class="bench-side">
       <section class="panel camera-card" aria-labelledby="camera-title">
         <div class="panel-heading">
           <h2 id="camera-title">H012 台架取景</h2>
@@ -147,6 +146,11 @@
           <a id="frame-source" class="inline-link" target="_blank" rel="noopener" hidden>来源批次</a>
         </div>
       </section>
+        <nav class="recent" aria-labelledby="latest-title">
+          <h2 id="latest-title">最近评测报告</h2>
+          <ul class="report-index" id="recent-reports"><li>正在读取报告…</li></ul>
+        </nav>
+      </div>
     </form>
     <p id="notice" class="message" role="status" aria-live="polite" hidden></p>
 
@@ -154,7 +158,7 @@
       <div class="panel-heading">
         <div class="history-title">
           <h2 id="batch-title">评测批次</h2>
-          <p class="batch-summary"><span><b id="total-jobs">—</b> 个批次</span><span>已评分 <b id="total-scored">—</b> 回合</span><span>进行中 <b id="active-jobs">—</b></span></p>
+          <p class="batch-summary"><span>共 <b id="total-jobs">—</b> 批</span><span>已评分 <b id="total-scored">—</b> 回合</span><span>正在运行 <b id="active-jobs">—</b> 批</span></p>
         </div>
         <label class="searchbox"><span class="magnify" aria-hidden="true"></span>
           <span class="sr-only">搜索批次或策略</span><input type="search" id="job-search" placeholder="搜索批次或策略">

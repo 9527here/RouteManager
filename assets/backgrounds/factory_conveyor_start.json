@@ -1,0 +1,5 @@
+{
+  "base_url": "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.2/Isaac/Props/Conveyors/",
+  "parts": ["ConveyorBelt_A08.usd"],
+  "source_sha256": {"ConveyorBelt_A08.usd": "9229da957be9531a53b6ecf7bf911df5d7591dcf30de6a7f9ee156b1fe931dcc"}
+}

@@ -10,17 +10,19 @@ ASSETS=ROOT/'outputs/view_randomization/nvidia_factories/assets'
 TEXTURE_INPUTS=('AlbedoTexture','diffuse_texture','base_color_texture','basecolor_texture')
 
 
-def fetch():
+def fetch(spec_path=None, output=None):
     from pxr import Sdf,Usd,UsdGeom,UsdShade,UsdLux,UsdPhysics,Gf
     import numpy as np
     from concurrent.futures import ThreadPoolExecutor
     from scripts.factory_backgrounds import sha256
-    spec=json.loads((ROOT/'assets/backgrounds/factories.json').read_text())
-    version=hashlib.sha256((sha256(Path(__file__))+sha256(ROOT/'assets/backgrounds/factories.json')).encode()).hexdigest()[:16]
-    build=ASSETS/('build_'+version);build.mkdir(parents=True,exist_ok=True)
-    raw=ASSETS/'raw';raw.mkdir(exist_ok=True)
+    spec_path=Path(spec_path or ROOT/'assets/backgrounds/factories.json')
+    cache=Path(output or ASSETS)
+    spec=json.loads(spec_path.read_text())
+    version=hashlib.sha256((sha256(Path(__file__))+sha256(spec_path)).encode()).hexdigest()[:16]
+    build=cache/('build_'+version);build.mkdir(parents=True,exist_ok=True)
+    raw=cache/'raw';raw.mkdir(exist_ok=True)
     packages=raw/'packages';packages.mkdir(exist_ok=True)
-    textures=ASSETS/'textures';textures.mkdir(exist_ok=True)
+    textures=cache/'textures';textures.mkdir(exist_ok=True)
     roots={name:spec['base_url']+name for name in spec['parts']}
     roots.update({row['name']:row['url'] for row in spec.get('extra_parts',[])})
     extras={row['name']:row for row in spec.get('extra_parts',[])}
@@ -31,6 +33,9 @@ def fetch():
             tmp=path.with_suffix(path.suffix+'.tmp');tmp.write_bytes(data);tmp.replace(path)
         return path
     with ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(lambda item:download(item[1],raw/item[0]),roots.items()))
+    for name,expected in spec.get('source_sha256',{}).items():
+        if sha256(raw/name)!=expected:
+            raise ValueError('NVIDIA 源文件与登记版本不一致：'+name)
     resolved={};images={};dependencies={}
     def layer(url,root_name=None):
         if url in resolved:return resolved[url]
@@ -151,5 +156,5 @@ def fetch():
             'dependencies':dependencies,'material_note':'NVIDIA几何、基础色贴图与PBR常数；转UsdPreviewSurface，背景不含原物理/动作图',
             'compiler_sha256':sha256(Path(__file__)),'texture_wrap_policy':'repeat_s_t_v1'}
     (build/'manifest.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
-    tmp=ASSETS/'manifest.tmp';tmp.write_text(json.dumps(result,ensure_ascii=False,indent=2));tmp.replace(ASSETS/'manifest.json')
+    tmp=cache/'manifest.tmp';tmp.write_text(json.dumps(result,ensure_ascii=False,indent=2));tmp.replace(cache/'manifest.json')
     return result

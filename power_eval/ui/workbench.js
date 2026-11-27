@@ -10,6 +10,7 @@ const stateNames = { preparing: "准备中", waiting_asset:"等待资产定版",
 const backgroundNames = { fixed: "固定台架", photos: "六面工厂照片", "3d": "三维工厂" };
 const cameraNames = { front: "前视", wrist: "腕部" };
 const byId = (id) => document.getElementById(id);
+let seedFieldVisited = false;
 const form = byId("setup");
 const formatNumber = new Intl.NumberFormat("zh-CN");
 const formatTime = new Intl.DateTimeFormat("zh-CN", {
@@ -64,7 +65,10 @@ function updatePlan() {
     d.seeds.every((v) => Number.isInteger(v) && v >= 0 && v < 2 ** 32) &&
     new Set(d.seeds).size === d.seeds.length
   );
-  seedInput.setCustomValidity(validSeeds ? "" : "请输入不重复的非负整数种子，以逗号或空格分隔");
+  seedInput.setCustomValidity(validSeeds ? "" : "用空格或逗号分开填写 0 至 4294967295 的整数，每个数只用一次。");
+  const seedMessage = seedFieldVisited ? seedInput.validationMessage : "";
+  seedInput.setAttribute("aria-invalid", String(Boolean(seedMessage)));
+  if (byId("seed-error").textContent !== seedMessage) byId("seed-error").textContent = seedMessage;
   const seeds = d.seeds.length || 10;
   const validNumbers = Number.isSafeInteger(d.repeats) && d.repeats > 0 && Number.isSafeInteger(d.horizon) && d.horizon > 0;
   const n = seeds * d.tasks.length * d.language.length * d.repeats;
@@ -107,6 +111,10 @@ function runFile(run, filename) {
   return "/runs/" + encodeURIComponent(run) + "/" + filename;
 }
 
+form.elements.seeds.addEventListener("blur", () => {
+  seedFieldVisited = true;
+  updatePlan();
+});
 form.addEventListener("input", updatePlan);
 form.addEventListener("invalid", (e) => {
   const section = e.target.closest("details");
@@ -120,6 +128,7 @@ form.elements.background.addEventListener("change", () => {
   updatePicture();
 });
 form.addEventListener("reset", () => {
+  seedFieldVisited = false;
   requestAnimationFrame(() => {
     byId("sources").open = false;
     byId("controls").open = false;
@@ -280,16 +289,7 @@ function renderJobs() {
     idCell.dataset.policy = job.policy || "";
     tr.append(element("td", job.policy || "—", "policy-col"));
     tr.insertCell().append(statusBadge(job));
-    const meter = element("span", undefined, "progress-cell");
-    if (job.planned > 0) {
-      const progress = element("progress");
-      progress.max = job.planned;
-      progress.value = job.scored || 0;
-      progress.setAttribute("aria-hidden", "true");
-      meter.append(progress);
-    }
-    meter.append(element("span", (job.scored || 0) + " / " + (job.planned || 0)));
-    tr.insertCell().append(meter);
+    tr.insertCell().textContent = (job.scored ?? 0) + " / " + (job.planned ?? 0);
     const when = job.updated ? new Date(job.updated) : null;
     const stamp = element("td", when && !isNaN(when) ? formatTime.format(when) : "—", "time-col time-cell");
     if (job.updated) stamp.title = job.updated;
@@ -322,6 +322,22 @@ function renderSummary() {
   byId("total-scored").textContent = formatNumber.format(jobs.reduce((sum, j) => sum + (j.scored || 0), 0));
   byId("active-jobs").textContent = formatNumber.format(jobs.filter((j) => j.state === "running" || j.state === "preparing").length);
   const complete = jobs.filter((j) => j.state === "completed");
+  const latest = complete.filter((j) => j.report).slice(0, 3);
+  const list = byId("recent-reports");
+  const signature = JSON.stringify(latest.map(({name, policy, scored, protocol}) => [name, policy, scored, protocol]));
+  if (list.dataset.signature !== signature) {
+    list.dataset.signature = signature;
+    list.replaceChildren(...latest.map((job) => {
+      const item = element("li");
+      const link = element("a");
+      link.href = runFile(job.name, "report.html");
+      const task = job.protocol === "routemanager.d3_knob/v1" ? "D3 储能旋钮" : "H012 按钮";
+      link.append(element("span", task + " · " + job.policy), element("small", (job.scored ?? 0) + " 回合"));
+      item.append(link);
+      return item;
+    }));
+    if (!latest.length) list.append(element("li", "暂无已完成的评测报告"));
+  }
   byId("comparison").hidden = complete.length < 2;
   byId("comparison-link").hidden = complete.length < 2;
   if (complete.length >= 2) {
@@ -347,6 +363,7 @@ async function loadJobs() {
   } catch (error) {
     online = false;
     if (!jobsSignature) {
+      byId("recent-reports").replaceChildren(element("li", "暂时无法读取报告"));
       byId("runs").replaceChildren(element("p", "暂时无法读取评测批次", "empty"));
       byId("camera-empty").textContent = "暂时无法读取相机记录";
       for (const button of document.querySelectorAll("[data-camera]")) button.disabled = true;
@@ -421,6 +438,12 @@ dialog.addEventListener("close", updateMobilePlan);
 new ResizeObserver(updateMobilePlan).observe(setupPanel);
 updateMobilePlan();
 updatePlan();
-refresh();
+// 直接打开批次或配对实验时，等列表和原本隐藏的配对区出现后再定位。
+const initialSection = location.hash;
+refresh().then(() => {
+  if (initialSection && location.hash === initialSection) {
+    requestAnimationFrame(() => document.getElementById(initialSection.slice(1))?.scrollIntoView());
+  }
+});
 window.setInterval(() => { if (!document.hidden) refresh(); }, 3000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });

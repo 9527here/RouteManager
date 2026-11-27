@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工厂场景 · RouteManager</title>
+<link rel="stylesheet" href="/ui/identity.css"><link rel="stylesheet" href="/ui/factory_scans.css">
+<script defer src="/ui/factory_scans.js"></script>
+</head>
+<body>
+<header><div class="mast"><a href="/" class="brand">RouteManager</a><nav aria-label="工作台导航"><a href="/">任务库</a><a href="/factory/" aria-current="page">工厂场景</a><a href="/factory/demo">Btn05 现场演示</a></nav></div></header>
+<main>
+<h1>工厂场景</h1>
+<p class="intro">选择厂房和机位，在 Isaac Sim 中查看或编辑。</p>
+<div class="layout">
+<aside><label for="sites">场景目录</label><select id="sites"></select><a id="lijia-eval" href="/factory/lijia-3dgs">礼嘉 3DGS 实景测评</a><div id="site-list" aria-label="场景目录"></div></aside>
+<section id="work" aria-labelledby="name">
+<div class="toolbar"><h2 id="name">正在读取场景</h2><div id="views" aria-label="场景机位"><button data-view="overview" aria-pressed="true">全景</button><button data-view="aisle" aria-pressed="false">通道</button><button data-view="cabinets" aria-pressed="false">暂存双柜</button></div></div>
+<p id="note"></p>
+<div class="pair single">
+<figure><figcaption id="edit-label">资产搭建 · 全景</figcaption><a id="edit-link" target="_blank" rel="noopener"><img id="edit" alt="可编辑厂房的 Isaac 原生画面"></a></figure>
+<figure id="original" hidden><figcaption>现场参考 · 原始 3DGS</figcaption><a id="ref-link" target="_blank" rel="noopener"><img id="ref" alt="用于观察现场布局的原始扫描"></a></figure>
+</div>
+<div class="actions"><button id="open-model">在 Isaac 中打开</button><button id="toggle-reference" aria-expanded="false" aria-controls="original">查看现场参考</button><button id="open-source" hidden>在 Isaac 中打开原扫描</button><label id="sync-label" hidden><input id="sync" type="checkbox" checked> 切换时同步 Isaac</label></div>
+<p id="status" role="status"></p>
+<dl><div><dt>导航区域尺寸</dt><dd id="size">—</dd></div><div><dt>可编辑构件组</dt><dd id="parts">—</dd></div><div><dt>临时放置的柜体</dt><dd>GGD-D3、原动力柜</dd></div></dl>
+<div id="references" hidden><span>布局参考</span><div id="source-links"></div></div>
+<p class="refs"><a id="list-link" target="_blank" rel="noopener">构件与来源</a><a id="qa-link" target="_blank" rel="noopener">验收记录</a><a id="map-link">下载导航栅格</a><a href="/factory/operations">双柜操作基准</a></p>
+<p class="path"><span>本机 USD</span> <code id="path"></code></p>
+</section></div></main></body></html>

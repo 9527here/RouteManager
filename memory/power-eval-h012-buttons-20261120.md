@@ -22,3 +22,7 @@
 ```
 
 平台入口和指标定义见[评测契约](../docs/电力操作评测契约.md)。本机保存了[物理与双路成像验收](../outputs/power_eval/acceptance_20261120/sensor_menu.json)及[标准批次报告](../outputs/power_eval/h012_reference_20261120/report.html)。
+
+## 任务库首页和按钮页书签（2026-11-24）
+
+首页改为用户选定的任务库 A，按钮配置入口移至 `/buttons`。旧书签 `/#workspace`、`/#batches`、`/#comparison` 的片段只传给浏览器。配对区在批次清单返回前隐藏，单靠页面首次加载时的锚点滚动可能停在页首。首页保留旧片段跳转，按钮页等清单返回后再定位。浏览器复验三个旧书签均落在可见目标区，首页能打开两套任务、查到 12 个批次，按钮默认计划 80 回合、取消一项后为 60 回合。截图见[桌面](../outputs/power_eval_ui_20261124/catalog-desktop.png)和[手机](../outputs/power_eval_ui_20261124/catalog-mobile.png)。

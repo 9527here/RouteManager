@@ -7,6 +7,31 @@ import shutil
 import traceback
 
 
+DEPTH_CAMERA_ROLES = {'head_camera', 'chest_camera', 'left_hand_camera', 'right_hand_camera'}
+DEFAULT_CAMERA_ROLES = {'chest_camera', 'right_hand_camera'}
+
+
+def add_aligned_depth(layer, graph_path, role):
+    """共用 RGB 的渲染产品、光学系、时钟、QoS 和启用开关。"""
+    from pxr import Sdf
+
+    graph = Sdf.Path(graph_path)
+    rgb = graph.AppendChild('Image_' + role)
+    depth = graph.AppendChild('Depth_' + role)
+    image = layer.GetPrimAtPath(rgb)
+    if image.attributes['inputs:type'].default != 'rgb':
+        raise ValueError(f'{rgb} 不是 RGB 图像发布节点')
+    if not Sdf.CopySpec(layer, rgb, layer, depth):
+        raise RuntimeError(f'无法复制相机节点 {rgb}')
+    node = layer.GetPrimAtPath(depth)
+    topic = role + '/depth/image_raw'
+    node.attributes['inputs:type'].default = 'depth'
+    node.attributes['inputs:topicName'].default = topic
+    node.SetInfo('displayName', 'Depth_' + role)
+    layer.GetPrimAtPath(graph.AppendChild('Enable_' + role)).SetInfo('displayName', role + ' 彩色与深度开关')
+    return topic
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--source',type=Path,required=True)
@@ -107,13 +132,17 @@ def author(args):
             for n in ['SteeringDrive','RollingDrive']:
                 s.RemovePrim(gp+'/'+n);removed.append(n)
         camera_rows=[]
-        for p in Usd.PrimRange(root):
+        for p in list(Usd.PrimRange(root)):
             if not p.IsA(UsdGeom.Camera):continue
             role=str(p.GetAttribute('routeManager:role').Get());modern=p.GetName()
+            setval('Enable_' + role, 'value', role in DEFAULT_CAMERA_ROLES)
             for prefix,suffix in [('Image_','color/image_raw'),('Info_','color/camera_info')]:
                 setval(prefix+role,'topicName',contract.relative(contract.camera(role,suffix.rsplit('/',1)[-1])))
             camera_rows.append({'prim':str(p.GetPath()),'model_name':modern,'role':role,
                 'image_topic':ns+'/'+role+'/color/image_raw','info_topic':ns+'/'+role+'/color/camera_info'})
+            if role in DEPTH_CAMERA_ROLES:
+                topic = add_aligned_depth(s.GetRootLayer(), gp, role)
+                camera_rows[-1]['depth_topic'] = ns + '/' + topic
         # TF按role隔离，保留已有link/optical frame名称，消费者显式remap tf与tf_static。
         for p in s.GetPrimAtPath(gp).GetChildren():
             typ=str(p.GetAttribute('node:type').Get() or '')
@@ -152,12 +181,36 @@ def author(args):
         after=mechanical_signature(s);assert before==after,('mechanics or optics changed',name,before,after)
         s.GetRootLayer().Save();reports[name]={'status':'built','sha256':sha(f),'mechanics_before':before,'mechanics_after':after,'removed_nodes':removed,'camera_mapping':camera_rows,'namespace':ns}
         print('V2_DEVICE_BRIDGE_BUILT',name,len(removed),flush=True)
-    # 两模型均有内嵌节点，统一启用ScriptNode；仍默认RGB关并自动域58。
-    run=args.output/'run.sh';text=run.read_text();text=text.replace("if a.model=='full':extra+=",'extra+=');run.write_text(text)
-    text=text.replace('按实际相机名启用RGB，可重复；默认全部关闭','按相机角色或实际相机名启用RGB，可重复；默认全部关闭')
-    text=text.replace("if q.GetName() in requested:\n            role=q.GetAttribute('routeManager:role').Get()",
-                      "role=q.GetAttribute('routeManager:role').Get()\n        if q.GetName() in requested or role in requested:")
-    text=text.replace('found.add(q.GetName())','found.update(requested.intersection({q.GetName(),role}))')
+    # 显式指定相机时沿用调用方的选择，省略时读取 USD 开关，日志使用实际启用的角色。
+    run = args.output / 'run.sh'
+    text = run.read_text().replace("if a.model=='full':extra+=", "extra+=")
+    text = text.replace('按实际相机名启用RGB，可重复；默认全部关闭',
+                        '指定本次启用的相机，可重复；省略时使用 USD 默认开关')
+    start = text.index('    requested')
+    end = text.index('    if requested-found:', start)
+    camera_selection = """    requested = set(a.camera)
+    found = set()
+    available = []
+    enabled_roles = []
+    for q in Usd.PrimRange(robot):
+        if not q.IsA(UsdGeom.Camera):
+            continue
+        available.append(q.GetName())
+        role=q.GetAttribute('routeManager:role').Get()
+        selectors = {q.GetName(), role}
+        legacy = q.GetAttribute('routeManager:legacyCameraName')
+        if legacy and legacy.Get():
+            selectors.add(legacy.Get())
+        switch = og.Controller.attribute(str(robot.GetPath()) + '/ROS2/Graph/Enable_' + role + '.inputs:value')
+        if requested:
+            matches = requested.intersection(selectors)
+            og.Controller.set(switch, bool(matches))
+            found.update(matches)
+        if og.Controller.get(switch):
+            enabled_roles.append(role)
+"""
+    text = text[:start] + camera_selection + text[end:]
+    text = text.replace("','.join(found) or '关闭'", "','.join(enabled_roles) or '关闭'")
     run.write_text(text)
     (args.output.parent/'work/v2_build_report.json').write_text(json.dumps(reports,ensure_ascii=False,indent=2))
 

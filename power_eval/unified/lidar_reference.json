@@ -1,0 +1,11 @@
+{
+  "source": "仿真接口参考扫描。安装系取 R4 CAD，测量系和扫描线型尚未实机标定。",
+  "mount_to_measurement": {
+    "front": {"position":[0,0,0],"orientation":[0,0,0,1]},
+    "rear": {"position":[0,0,0],"orientation":[0,0,1,0]}
+  },
+  "azimuth_deg": [-90, 90, 2],
+  "elevation_deg": [-8, 0, 8],
+  "min_range_m": 0.08,
+  "max_range_m": 35
+}

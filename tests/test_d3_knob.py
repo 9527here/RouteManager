@@ -15,6 +15,24 @@ from power_eval.protocol import JOINTS
 
 
 class D3ReleaseTests(unittest.TestCase):
+    def test_versioned_inspector_receipt_requires_026_motion_and_018_light(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            sha = "a"*64
+            receipt = {"file_sha256":sha, "记录文件":"检查器验收.json"}
+            op = {"positions":[0,86]}
+            rows = [{"state":s,"degrees":86*s,"levels":{"018":80+170*s}} for s in (0,1,0)]
+            report = {"cabinet_sha256":sha, "inspector_rows":{"Item026":"旋钮_储能开关"},
+                      "sliders":{m:{"026":rows} for m in ("joint_state","drive_target")}}
+            file = root/"检查器验收.json"
+            self.assertFalse(d3.receipt_ready(root,receipt,sha,op))
+            file.write_text(json.dumps(report))
+            self.assertTrue(d3.receipt_ready(root,receipt,sha,op))
+            self.assertFalse(d3.receipt_ready(root,receipt,"b"*64,op))
+            rows[1]["levels"]["018"] = 80
+            file.write_text(json.dumps(report))
+            self.assertFalse(d3.receipt_ready(root,receipt,sha,op))
+
     def test_previous_receipt_blocks_collection_and_not_evaluation(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)

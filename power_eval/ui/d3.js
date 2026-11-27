@@ -1,6 +1,7 @@
 "use strict";
 
 const el = id => document.getElementById(id);
+let seedFieldVisited = false;
 const form = el("setup");
 const cameraNames = {wrist: "右腕", chest: "胸部"};
 const frameNames = {initial: "初态", final: "终态"};
@@ -29,7 +30,10 @@ function sync() {
   const values = raw ? raw.split(/[\s，,]+/) : [];
   const seeds = values.map(Number);
   const valid = values.every(v => /^\d+$/.test(v) && Number(v) < 2**32) && new Set(seeds).size === seeds.length;
-  form.elements.seeds.setCustomValidity(valid ? "" : "请输入不重复的非负整数种子");
+  form.elements.seeds.setCustomValidity(valid ? "" : "用空格或逗号分开填写 0 至 4294967295 的整数，每个数只用一次。");
+  const seedMessage = seedFieldVisited ? form.elements.seeds.validationMessage : "";
+  form.elements.seeds.setAttribute("aria-invalid", String(Boolean(seedMessage)));
+  if (el("seed-error").textContent !== seedMessage) el("seed-error").textContent = seedMessage;
   form.elements.seeds.placeholder = collect ? "默认 41001, 41007" : "默认 10 个评测种子";
   const count = (seeds.length || (collect ? 2 : 10)) * Number(form.elements.repeats.value);
   el("budget").textContent = valid && Number.isSafeInteger(count) && count > 0 ? count : "—";
@@ -227,6 +231,10 @@ async function refresh() {
     if (lastRows === null) setArchiveView();
   } finally { refreshing = false; }
 }
+form.elements.seeds.addEventListener("blur", () => {
+  seedFieldVisited = true;
+  sync();
+});
 form.addEventListener("input", sync);
 form.addEventListener("submit", async event => {
   event.preventDefault();

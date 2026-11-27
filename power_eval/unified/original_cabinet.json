@@ -1,0 +1,7 @@
+{
+  "scene_version": "H012-R4-power-and-GGD-D3-v3",
+  "frame_id": "map",
+  "devices": [
+    {"id":"cab_01","type":"original_power_cabinet","pose":{"position":[0,0,0],"orientation":[0,0,0,1]}}
+  ]
+}

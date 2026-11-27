@@ -1,0 +1,17 @@
+[package]
+version = "0.1.0"
+title = "中文资产搜索"
+description = "搜索 SimReady、智元 Genie 和 Oxford 机构，将所选 USD 引用到当前场景。"
+category = "Browsers"
+authors = ["RouteManager"]
+
+[dependencies]
+"omni.kit.actions.core" = {}
+"omni.kit.menu.utils" = {}
+"omni.kit.commands" = {}
+"omni.ui" = {}
+"omni.usd" = {}
+"omni.timeline" = {}
+
+[[python.module]]
+name = "routemanager.asset_search"

@@ -34,3 +34,11 @@ link `(1,61,7)` 和 Jacobian `(1,61,6,56)` 有限，额外 Nameplates prim 不�
 datasets/vla_data 中另外找到中置柜、直流电源柜；实查均是 3 prim 的 Gaussian Splat，0 个关节，
 可作视觉背景。domain-randomization-collection 下的其它动力柜文件是同款外观/单旋钮版本。
 详见 `docs/电柜资产清单与人形场景.md`。机器人接触控件仍未验证。
+
+## 动力柜的控件铭牌尺寸（2026-11-26）
+
+用户现场实测原动力柜铭牌宽 8 cm、高 3 cm，即 **80 × 30 mm（宽 × 高）**。测量对应的铭牌文字及安装位置待确认。与这块实物对照时使用该实测值。
+
+H012 工厂操作位的原动力柜，两张旋钮纸贴按场景中网格顶点沿柜面量取：上方「分闸／0／合闸」62.48 × 21.44 mm，下方「启动／停止」69.44 × 24.03 mm。早期 `dongligui_scene.usda` 另外引用三块宽 135 mm 的指示铭牌，HG 分闸、HR 合闸、HW 储能的高度分别为 37.84、39.16、50.63 mm。
+
+10 月 22 日 `cabinet_lightplates` 灯态采集的 50 个 case 中，七个灯位和两个旋钮位都挂了功能铭牌。铭牌局部宽高 112 × 31.102 mm，归档采集入口的整体缩放为 1.5，组合后的世界尺寸为 168 × 46.653 mm。两个旋钮另有档位纸贴，世界尺寸 93 × 20.802 mm。[采集铭牌网格](/home/jy/data/cabinet_lightplates/case1/light_plates.usda) · [原柜旋钮照片示意](/home/jy/data/第14版_20261113_动力柜原版短把手/previews/original_cabinet.jpg)。

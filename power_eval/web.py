@@ -19,7 +19,22 @@ RUNS = ROOT/"outputs/power_eval"
 PRODUCT = "RouteManager.PowerEval"
 PACKAGE_DIR = Path(__file__).parent
 UI_FILES = {
-    "/": ("workbench.html", "text/html; charset=utf-8"),
+    "/factory/": ("ui/factory_scans.html","text/html; charset=utf-8"),
+    "/factory/scans/": ("ui/factory_scans.html","text/html; charset=utf-8"),
+    "/ui/factory_scans.css": ("ui/factory_scans.css","text/css; charset=utf-8"),
+    "/ui/factory_scans.js": ("ui/factory_scans.js","text/javascript; charset=utf-8"),
+    "/factory/lijia-3dgs": ("ui/factory_demo.html","text/html; charset=utf-8"),
+    "/factory/lijia-3dgs/": ("ui/factory_demo.html","text/html; charset=utf-8"),
+    "/factory/demo": ("ui/factory_demo.html","text/html; charset=utf-8"),
+    "/factory/demo/": ("ui/factory_demo.html","text/html; charset=utf-8"),
+    "/ui/factory_demo.css": ("ui/factory_demo.css","text/css; charset=utf-8"),
+    "/ui/factory_demo.js": ("ui/factory_demo.js","text/javascript; charset=utf-8"),
+    "/design": ("ui/catalog.html", "text/html; charset=utf-8"),
+    "/ui/catalog.css": ("ui/catalog.css", "text/css; charset=utf-8"),
+    "/ui/catalog.js": ("ui/catalog.js", "text/javascript; charset=utf-8"),
+    "/": ("ui/catalog.html", "text/html; charset=utf-8"),
+    "/ui/identity.css": ("ui/identity.css", "text/css; charset=utf-8"),
+    "/buttons": ("workbench.html", "text/html; charset=utf-8"),
     "/d3": ("ui/d3.html","text/html; charset=utf-8"),
     "/ui/d3.js": ("ui/d3.js","text/javascript; charset=utf-8"),
     "/ui/d3.css": ("ui/d3.css","text/css; charset=utf-8"),
@@ -29,6 +44,47 @@ UI_FILES = {
     "/ui/fonts/geist-latin.woff2": ("ui/fonts/geist-latin.woff2", "font/woff2"),
     "/ui/fonts/ibm-plex-mono-latin.woff2": ("ui/fonts/ibm-plex-mono-latin.woff2", "font/woff2"),
 }
+
+
+def factory_asset(path):
+    """工厂报告与地图的固定文件集合。大型资产仍由本机 USD 引用解析。"""
+    base=(ROOT/"outputs/factory_nav_power").resolve()
+    parts=path.removeprefix("/factory/").split("/")
+    if len(parts)==1 and parts[0] in {"","index.html","map.yaml","map.pgm","ros_map.zip","map_overview.png","scene.json","factory.usda","power_cabinet.usda","manual_feedback_check.json","native_toggle_check.json"}:
+        target=base/(parts[0] or "index.html")
+    elif ((len(parts)==2 and parts[0]=="conveyor_validation" and parts[1] in {"side.jpg","start_support.jpg","geometry.json","physics.json"})
+          or (len(parts)==2 and parts[0]=="process_validation" and parts[1] in {"robot_head.jpg","gui_gallery.jpg","gui_row.jpg","layout.json"})
+          or (len(parts)==2 and parts[0]=="signs_validation" and parts[1] in {"Receiving_aisle.jpg","Receiving_opposite.jpg","Electrical_aisle.jpg","Electrical_opposite.jpg","validation.json"})):
+        target=base.joinpath(*parts)
+    elif (len(parts)==3 and parts[0]=="runs" and re.fullmatch(r"[a-zA-Z0-9_-]+",parts[1]) and
+          parts[2] in {"report.html","before.json","pressed.json","pressed_second.json","after_first.json","after.json","result.json","press_trace.json",
+                       "navigation_trace.json","map_checks.json","route.png","overview.png","aisle.png","process_bay.png","switchgear_aisle.png","before.png","after_first.png","contact.png","contact_second.png","after.png"}):
+        target=base.joinpath(*parts)
+    else:
+        raise ValueError("无效的工厂资源")
+    target=target.resolve(strict=True)
+    if not target.is_relative_to(base) or not target.is_file():
+        raise ValueError("无效的工厂资源")
+    mime={".html":"text/html; charset=utf-8",".yaml":"text/yaml; charset=utf-8",".json":"application/json",
+          ".png":"image/png",".jpg":"image/jpeg",".zip":"application/zip",".pgm":"image/x-portable-graymap",".usda":"application/octet-stream"}
+    return target,mime[target.suffix]
+
+
+def archived_factory_asset(path):
+    parts=path.strip("/").split("/")
+    if len(parts)!=2 or parts[1] not in {"power_cabinet.usda","factory.usda","ros_map.zip","scene.json"}:
+        raise ValueError("无效的历史场景资源")
+    base=(ROOT/"outputs/factory_nav_power").resolve()
+    meta=read_json(base/"scene.json")
+    for key in ("archived_fourteen_cabinets","archived_before_process_bay","archived_before_roller","archived_signs_v1"):
+        asset=meta.get(key)
+        if asset and parts[0]==Path(asset["directory"]).name:
+            source=(base.parent/parts[0]).resolve(strict=True)
+            target=(source/parts[1]).resolve(strict=True)
+            if source.parent!=base.parent or target.parent!=source or not target.is_file():
+                raise ValueError("历史场景目录无效")
+            return target,{".json":"application/json",".zip":"application/zip",".usda":"application/octet-stream"}[target.suffix]
+    raise ValueError("找不到对应的历史布局")
 
 
 def run_directory(name, *, allow_request=False):
@@ -217,11 +273,22 @@ def job_status(folder):
     return state
 
 
-def serve(port=18768, open_browser=False):
+def serve(port=18768, open_browser=False, *, deployed_lijia=None):
+    from .gui_demo import DemoBusy, GuiDemo
+
     if not 1 <= port <= 65535:
         raise ValueError("无效的端口")
     base = f"http://127.0.0.1:{port}"
     jobs = Jobs()
+    demo = GuiDemo()
+    from .lijia import DIRECTORY as LIJIA_DIR, SCENE as LIJIA_SCENE, LAYOUT as LIJIA_LAYOUT, GUI_PORT, GUI_DOMAIN
+    lijia_demo=deployed_lijia or GuiDemo(LIJIA_DIR/"gui",scene=LIJIA_SCENE,layout=LIJIA_LAYOUT,port=GUI_PORT,domain=GUI_DOMAIN,media_prefix="/lijia-demo-assets/")
+    if deployed_lijia:
+        LIJIA_DIR = deployed_lijia.root.parent / "files"
+    demos={"/api/gui-demo":demo,"/api/lijia-3dgs":lijia_demo}
+    files_prefix={"/gui-demo-assets/":demo,"/lijia-demo-assets/":lijia_demo}
+    lijia_files={"d3_pose.json","package.json","礼嘉3DGS_H012双柜评测场景.zip","layout.json","scene.json","ros_map.zip","map_overview.png","navigation_measured.png",
+                 "verification/d3_ground_truth.json","verification/overview.jpg","verification/d3.jpg","verification/button/acceptance.json","verification/acceptance.json"}
     class Handler(BaseHTTPRequestHandler):
         def send_bytes(self, code, mime, raw):
             self.send_response(code)
@@ -268,6 +335,24 @@ def serve(port=18768, open_browser=False):
                     self.wfile.write(chunk)
                     remaining-=len(chunk)
 
+        def live_viewport(self,key,instance):
+            try:
+                upstream = instance.live_stream(key)
+            except (OSError,ValueError,KeyError):
+                self.respond({"error":"原生视口尚未就绪"},503)
+                return
+            with upstream:
+                self.send_response(200)
+                self.send_header("Content-Type",upstream.headers["Content-Type"])
+                self.send_header("Cache-Control","no-store")
+                self.end_headers()
+                try:
+                    while chunk := upstream.read1(65536):
+                        self.wfile.write(chunk)
+                        self.wfile.flush()
+                except (BrokenPipeError,ConnectionResetError,TimeoutError):
+                    pass
+
         def local(self):
             hosts = {f"127.0.0.1:{port}",f"localhost:{port}"}
             return self.headers.get("Host") in hosts and (not self.headers.get("Origin") or
@@ -278,9 +363,91 @@ def serve(port=18768, open_browser=False):
                 self.respond({"error":"本地请求地址无效"},403)
                 return
             path = unquote(urlsplit(self.path).path)
+            if deployed_lijia:
+                if path in {"/", "/factory", "/factory/"}:
+                    self.send_response(302)
+                    self.send_header("Location", "/factory/lijia-3dgs")
+                    self.end_headers()
+                    return
+                if path in {"/sim/status", "/sim/ground_truth"}:
+                    try:
+                        self.respond(deployed_lijia.query(self.path))
+                    except urllib.error.HTTPError as exc:
+                        self.respond(json.load(exc), exc.code)
+                    except (OSError, ValueError):
+                        self.respond({"error":"仿真正在启动"}, 503)
+                    return
+                served = {"/api/lijia-3dgs", "/factory/lijia-3dgs", "/factory/lijia-3dgs/",
+                          "/ui/catalog.css", "/ui/factory_demo.css", "/ui/factory_demo.js"}
+                if path not in served and not path.startswith(("/factory/lijia-3dgs/files/", "/lijia-demo-assets/")):
+                    self.respond({"error":"此服务提供礼嘉工位"}, 404)
+                    return
             if path in UI_FILES:
                 filename, mime = UI_FILES[path]
-                self.send_bytes(200, mime, (PACKAGE_DIR/filename).read_bytes())
+                raw = (PACKAGE_DIR/filename).read_bytes()
+                if deployed_lijia and filename == "ui/factory_demo.html":
+                    raw = raw.replace(b'<html lang="zh-CN">', b'<html lang="zh-CN" data-lijia-server>')
+                self.send_bytes(200, mime, raw)
+            elif path == "/api/factory-scans":
+                from .factory_scans.designs import LAYOUTS
+                try:
+                    self.respond(read_json(LAYOUTS/"catalog.json"))
+                except (OSError,ValueError):
+                    self.respond({"error":"工厂清单尚未生成"},503)
+            elif path == "/api/factory-scans/viewer":
+                from .factory_scans.viewer_control import status
+                self.respond(status())
+            elif path.startswith("/factory/scans/"):
+                from .factory_scans.web import asset
+                try:
+                    target,mime=asset(path)
+                    self.serve_media(target,mime)
+                except (OSError,ValueError):
+                    self.respond({"error":"未找到该场景文件"},404)
+            elif path == "/factory/operations":
+                target,mime=factory_asset("/factory/index.html")
+                self.serve_media(target,mime)
+            elif path in demos:
+                try:
+                    self.respond(demos[path].state(watch_viewport=urlsplit(self.path).query == "watch=1"))
+                except (OSError, ValueError) as exc:
+                    self.respond({"error":str(exc)},503)
+            elif path.startswith("/factory/lijia-3dgs/files/"):
+                leaf=path.removeprefix("/factory/lijia-3dgs/files/")
+                target=(LIJIA_DIR/leaf).resolve()
+                if leaf not in lijia_files or not target.is_relative_to(LIJIA_DIR.resolve()) or not target.is_file():
+                    self.respond({"error":"没有这份礼嘉场景文件"},404)
+                    return
+                mime={".json":"application/json; charset=utf-8",".zip":"application/zip",".png":"image/png",".jpg":"image/jpeg"}
+                self.serve_media(target,mime[target.suffix])
+            elif path.startswith(tuple(files_prefix)):
+                prefix=next(p for p in files_prefix if path.startswith(p))
+                which=files_prefix[prefix]
+                parts=path.removeprefix(prefix).split("/")
+                if len(parts)==2 and parts[1]=="live.mjpg":
+                    self.live_viewport(parts[0],which)
+                    return
+                try:
+                    target, mime = which.media(parts)
+                    self.serve_media(target, mime)
+                except (OSError, ValueError):
+                    self.respond({"error":"这份演示记录尚未生成"},404)
+            elif path.startswith(("/factory_nav_power_signs_v1_","/factory_nav_power_pre_roller_","/factory_nav_power_pre_process_","/factory_nav_power_switchgear_release/")):
+                try:
+                    target,mime=archived_factory_asset(path)
+                    self.serve_media(target,mime)
+                except (OSError,ValueError):
+                    self.respond({"error":"未找到该版本的场景"},404)
+            elif path == "/factory":
+                self.send_response(302)
+                self.send_header("Location","/factory/")
+                self.end_headers()
+            elif path.startswith("/factory/"):
+                try:
+                    target,mime=factory_asset(path)
+                    self.serve_media(target,mime)
+                except (OSError,ValueError,KeyError):
+                    self.respond({"error":"工厂资料尚未生成或路径无效"},404)
             elif path == "/api/jobs":
                 self.respond({"product":PRODUCT,"jobs":jobs.listing()})
             elif path == "/api/d3":
@@ -322,7 +489,28 @@ def serve(port=18768, open_browser=False):
                 if not 0 < size <= 65536:
                     raise ValueError("无效的请求长度")
                 data = json.loads(self.rfile.read(size))
-                if self.path == "/api/start":
+                if not isinstance(data,dict):
+                    raise ValueError("请求应为 JSON 对象")
+                endpoint,_,verb=self.path.rpartition("/")
+                if deployed_lijia and endpoint != "/api/lijia-3dgs":
+                    self.respond({"error":"此服务提供礼嘉工位"}, 404)
+                    return
+                selected_demo=demos.get(endpoint)
+                if self.path == "/api/factory-scans/open":
+                    from .factory_scans.viewer_control import open_view
+                    result=open_view(data.get("site"),data.get("mode"),data.get("view"))
+                elif selected_demo and verb == "open":
+                    selected_demo.open()
+                    result = {"ok": True}
+                elif selected_demo and verb == "start":
+                    result = {"job":selected_demo.start(data.get("session"))}
+                elif selected_demo and verb == "stop":
+                    selected_demo.stop(data.get("session"), data.get("job"))
+                    result = {"ok": True}
+                elif selected_demo and verb == "view":
+                    selected_demo.view(data.get("session"), data.get("view"))
+                    result = {"ok": True}
+                elif self.path == "/api/start":
                     result = jobs.start(data)
                 elif self.path == "/api/resume":
                     folder = run_directory(data["name"],allow_request=True)
@@ -342,7 +530,9 @@ def serve(port=18768, open_browser=False):
                     self.respond({"error":"接口不存在"},404)
                     return
                 self.respond(result)
-            except (OSError, KeyError, TypeError, ValueError) as error:
+            except DemoBusy as error:
+                self.respond({"error":str(error)},409)
+            except (OSError, KeyError, TypeError, ValueError, subprocess.SubprocessError) as error:
                 self.respond({"error":str(error)},400)
 
     try:

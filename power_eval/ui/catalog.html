@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>电力操作任务库 · RouteManager</title>
+    <link rel="icon" href="/ui/mark.png" />
+    <link rel="stylesheet" href="/ui/identity.css" />
+    <link rel="stylesheet" href="/ui/catalog.css" />
+    <script defer src="/ui/catalog.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到主要内容</a>
+    <header class="mast">
+      <div class="wrap mast-inner">
+        <a class="brand" href="/" aria-label="RouteManager 任务库首页">RouteManager</a>
+        <label class="find"
+          ><i aria-hidden="true"></i><span class="sr-only" id="find-label">搜索任务、批次或策略</span
+          ><input
+            id="find"
+            type="search"
+            aria-labelledby="find-label"
+            placeholder="搜索任务、批次或策略"
+        /></label>
+        <nav class="main-nav" aria-label="工作台导航">
+          <a href="/factory/demo">现场演示</a><a href="/factory/">工厂场景</a><a href="#records">批次记录</a><a href="/buttons#comparison">配对实验</a>
+        </nav>
+        <a class="original" id="home-link" hidden href="/"
+          >正式首页 <span aria-hidden="true">↗</span></a
+        >
+      </div>
+    </header>
+    <aside class="review" id="review" hidden aria-label="首页方案选择">
+      <div class="wrap review-inner">
+        <span class="review-label">首页设计预览</span>
+        <nav class="switch" aria-label="切换设计方案">
+          <a id="pick-library" href="/design">A · 任务库</a>
+          <a id="pick-bench" href="/design?view=bench">B · 实验台</a>
+        </nav>
+      </div>
+    </aside>
+    <main class="wrap" id="main">
+      <section id="library" aria-labelledby="library-title" hidden>
+        <div class="intro">
+          <p class="context">H012 机器人 · Isaac Sim 6.2</p>
+          <h1 id="library-title">电力操作任务库</h1>
+          <p>选择按钮或旋钮，查看机器人在台架和测试柜上的操作表现。</p>
+        </div>
+        <div class="shelf">
+          <section class="task-shelf" aria-labelledby="tasks-title">
+            <div class="section-head">
+              <h2 id="tasks-title">评测任务</h2>
+              <span class="minor" id="match-count"></span>
+            </div>
+            <div class="tasks" id="tasks"></div>
+            <p class="empty" id="tasks-empty" hidden>没有匹配的任务。</p>
+          </section>
+          <aside class="guide" aria-labelledby="guide-title">
+            <div class="section-head"><h2 id="guide-title">判断成功条件</h2></div>
+            <article>
+              <span class="guide-key">H012 / 按钮</span>
+              <h3>按到，再松开</h3>
+              <p>指垫接触目标按钮，压下至少 2.6 mm。顺序任务逐个核对，松手后检查按钮复位和夹爪回撤。</p>
+            </article>
+            <article>
+              <span class="guide-key">D3 / 026</span>
+              <h3>转到位，再退出</h3>
+              <p>检查双指带载转动、旋钮到达 86° ± 3°、夹爪脱离，以及 018 储能灯由灭转亮。</p>
+            </article>
+          </aside>
+        </div>
+      </section>
+      <section id="bench" aria-labelledby="bench-title" hidden>
+        <div class="bench-head">
+          <div>
+            <p class="context">H012 机器人 · Isaac Sim 6.2</p>
+            <h1 id="bench-title">电力操作实验台</h1>
+          </div>
+          <div class="task-switch" role="group" aria-label="选择台架任务">
+            <button data-task="button" type="button">台架按钮</button
+            ><button data-task="knob" type="button">D3 旋钮</button>
+          </div>
+        </div>
+        <div class="instrument">
+          <div class="instrument-text">
+            <div class="unit-code" id="unit-code"></div>
+            <h2 id="unit-title"></h2>
+            <p id="unit-desc"></p>
+            <dl class="specs" id="specs"></dl>
+            <a class="enter" id="configure">配置此任务 <span aria-hidden="true">→</span></a>
+          </div>
+          <figure class="viewer">
+            <div class="view-head">
+              <span>已保存的初态帧</span>
+              <div id="camera-options" role="group" aria-label="相机视角"></div>
+            </div>
+            <div id="bench-frame" class="bench-frame"></div>
+            <figcaption>
+              <span id="frame-label"></span><a id="source-report" hidden>来源报告 ↗</a>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+      <section id="records" class="records" aria-labelledby="records-title">
+        <div class="section-head">
+          <h2 id="records-title">批次记录</h2>
+          <a href="/buttons#batches">批次管理 <span aria-hidden="true">↗</span></a>
+        </div>
+        <span class="minor record-count" id="result-count" role="status"></span>
+        <div class="record-list" id="record-list"></div>
+        <button class="more" id="more" type="button" hidden></button>
+      </section>
+      <p class="notice" id="notice" role="status">正在读取本机记录…</p>
+      <noscript>可直接进入<a href="/buttons">台架按钮</a>或<a href="/d3">储能旋钮</a>。</noscript>
+    </main>
+  </body>
+</html>

@@ -17,10 +17,10 @@
 | 方向 | 已有能力 | 仍需完成 |
 |---|---|---|
 | 场景与控制 | URDF/USD导入、预设、HTTP/ROS2、关节/夹爪/四轮八驱控制 | 统一机器路径与资产版本 |
-| 可达性与操作 | FK/连续IK、全身几何与接触门控；固定台架三阀真实转动 | 移动到位、驻车和接触操作的连续验收 |
+| 可达性与操作 | FK/连续IK、全身几何与接触门控；H012 R4 自由底盘到原动力柜连续两次按键验收 | 其他移动工位的接触复验 |
 | 并行采集 | L3机构33任务；4环境人形阀门真实接触、独立视觉随机化、RGB、实时画面和合作停止 | 更多人形任务、回合重置与更大规模吞吐 |
 | 多方资源 | Pico/XRoboToolkit、SimPeople单人巡检、SimScene静态方案接入 | 人物避让/物理交互和更多任务覆盖 |
-| 策略评测 | H012 单右臂双按钮、驻车整机 D3 储能旋钮，Arena 阶段评分、LeRobot／HTTP、配对报告 | D3 交付后试采，使用正式训练权重测量领域表现 |
+| 策略评测 | H012 单右臂双按钮、驻车整机 D3 储能旋钮，Arena 阶段评分、LeRobot／HTTP、配对报告 | D3 首批 2 条轨迹待人工复核，使用正式训练权重测量领域表现 |
 | Real → Sim → Real | 已有控制语义和真机桥接基础 | 实物标定、领域策略训练和真机回验闭环 |
 
 **机构直接施力数据、人形真实接触数据、几何可达和真机验收分别标记。** 机构Lab数据标为`fixture_effort`；新增人形阀门数据标为`robot_contact`。固定台架结果不代表自由底盘操作已通过。
@@ -53,11 +53,13 @@ python3 scripts/link_asset_library.py status
 
 源码`assets/`保存小型参数、来源清单和构建说明；完整模型在外部库，采集与验收产物在本机`outputs/`，均不混入源码提交。外部库及工具版本登记在`third_party/libraries.json`，不是自动安装器。
 
-本机资产库的日常入口为 [vla_data/README](third_party/vla_assets/README.md)。2026-11-17的[H012官方RM65组件版](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/README.md)独立交付整机与带ROS2 Graph的单右臂USD及`run.sh`：ROS域58、设备桥v2话题、七路按需RGB、CPU PhysX/240Hz。机械臂采用官方基座/J1～J5物性，J6采用11-16 URDF的Y6/Z6整组物性（约401.798 g），夹爪独立计重；PhysX逐体质量/质心/惯量、关节/夹爪/TF/相机和换目录回归已通过；夹爪已用厂家关联仓库develop闭环及原生铰链对齐120mm；夹爪标重与惯性和差异、未做实机力速标定、左腕派生标定、雷达仅安装模型/TF等边界见版本说明。该资产未自动替换当前服务预设，也未重新认证旧装配的接触数据。 11-18已修复原生Physics Inspector控制：将原排除规则等价表达为碰撞组，并按CAD271个分件修正底盘碰撞；停止态位置滑块、Play驱动、提交/放弃及反复切换已验。独立升降面板已移除；后续已补齐双臂/夹爪对躯干和立柱的84对物理接触，并用用户右臂截图姿态验证阻挡。`run.sh --inspect`默认Play并打开原生驱动滑块；停止态位置模式仅用于直接摆姿态。根目录散落资料和18个H012历史输出已归档，原路径保留兼容入口；整理清单和回滚脚本在资产库`_整理记录/20261117/`。
+本机资产库的日常入口为 [vla_data/README](third_party/vla_assets/README.md)。[H012 当前运行版](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/README.md)为 R4，采用 R2 修订的 Gemini 305g 左右腕支架，提供整机与独立单右臂 USD、ROS2 设备桥 v2 和 `run.sh`。头部四路俯视 10°，胸部以 −5° 支架读数启动并采用实测手眼，双腕设为俯视 15°、640×480 标称内参。[七路安装角与光学外参](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/docs/七路相机安装角.json)。RMV01016 上支架 21.0 g，RMV01017 外侧下固定支架 25.4 g。每侧 J6 采用 428.11 g 仿真估值，已包含 121.37 g 的 CT119 转接法兰。[合成依据与惯量](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/docs/J6与CT119质量属性.json)。可根据旧拆件合重和新件名义质量做[换件差量核算](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/J6换件差量核算.md)，或直接取得[总成质量属性](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/docs/J6质量属性获取.md)。头前、胸部和双腕按同一相机开关发布 RGB 与光轴深度（32FC1，米）。整机默认开启胸部和右腕，单右臂用 `bash run.sh --model right` 即可从右腕取图；整机原生滑块用 `bash run.sh --inspect`。CPU PhysX 为 240 Hz，ROS 域为 58。[本版验收](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/docs/validation_summary.json) · [七路启动画面](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/docs/七路相机初始视角.jpg)
 
 11 月 18 日交付更新将 CTAG2F120 调到每只 1.5 kg，差额计入夹爪本体，惯量按本体质量比缩放。整机与单右臂均复验了逐体物性和 120 mm 开合。整机开启预测式连续碰撞检测后，原右臂截图姿态穿入峰值约 0.99 mm。
 
-同日整机补齐了同臂非相邻、双臂之间和臂对机身附件的 1141 对自碰撞。截图折叠姿态由原生驱动接触阻挡，实际右第 2 连杆到第 5 连杆和腕部的净空为约 6.9 和 2.4 mm。双臂交叉、退回、升降和夹爪行程见[当前版验收](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/docs/arm_self_collision_validation.json)。
+同日整机补齐了同臂非相邻、双臂之间和臂对机身附件的 1141 对自碰撞。截图折叠姿态由原生驱动接触阻挡，实际右第 2 连杆到第 5 连杆和腕部的净空为约 6.9 和 2.4 mm。双臂交叉、退回、升降和夹爪行程见[11 月 18 日原版验收](outputs/h012_self_collision_20261118/final/docs/arm_self_collision_validation.json)。
+
+**Isaac Sim 中文搜资产。** 在普通 Isaac Sim 6.2 中打开 **仿真工具 → 中文资产搜索**，点搜索词框或 **中文输入**，在系统输入窗口用拼音选词，回车搜索。可以输入品牌、型号或用途，例如“智元 G2”“能观察电信号随时间变化的仪器”。所选库没有匹配时，窗口会显示其他已接入库的候选入口。在结果框选中资产，再点 **导入所选资产到当前场景**。在线 SimReady 首次导入时下载所选 USD 包；Genie 和 Oxford 读取本机文件。物体作为独立 USD 引用出现在场景树中，支持移动、撤销和重做。托管机器人会话中的静态背景继续走 Genie／SimScene 面板。换机器时，在扩展管理器添加本项目 `exts/` 目录并启用 `routemanager.asset_search`，保持项目资产路径可访问。
 
 ### 2. 准备配置
 
@@ -87,6 +89,69 @@ RouteManager无头启动用`HEADLESS=1 ./scripts/run.sh`；换环境用`ISAAC_PY
 
 ## 常用任务
 
+### 工厂布局与场景切换
+
+打开工厂场景，选厂房和机位，点击「在 Isaac 中打开」。此后勾选「切换时同步 Isaac」，选下一个厂房即可在同一窗口切换。Isaac 顶部也有「工厂场景」菜单。在场景树展开 `/World/Factory` 可选择设备、平台、管段和建筑。编辑保存在该厂房的 `working.usda` 工作副本中。[打开工厂场景](http://127.0.0.1:18768/factory/)
+
+**参考现场布局**有 11 个采集入口，包括飞华两层、凯米拉、嘉利合 B 区、上海巴斯夫两次采集、礼嘉、福州电力院及泉州三个采集版本。建筑、通道和设备使用独立资产按现场可见的位置关系搭建。现场原有的成排机柜区域留空。点「查看现场参考」可对照原始画面，也可单独打开原始 3DGS。两版使用各自适合查看布局的机位。所有场景的尺寸均为仿真设计值。
+
+**独立设计**包括托盘仓储车间和机器人装配线。仓储区使用 NVIDIA 货架、托盘、叉车和手动托盘车。装配区按工件托盘转运布置滚筒段、定位台和 RM65 工位。网页列出参考资料，每个厂房的 `assets.json` 记录实际使用的资产、文件摘要及适用的授权。[NVIDIA 仓储环境](https://docs.isaacsim.omniverse.nvidia.com/latest/assets/usd_assets_environments.html) · [Bosch Rexroth TS 2plus](https://www.boschrexroth.com/en/us/rexrothi40/products/ts-2plus/)
+
+每个场景只放一台指定的 GGD-D3 和一台原动力柜。选择「暂存双柜」能看到它们，正式柜位待定。「下载导航栅格」提供 0.05 m/像素的 Nav2 PGM 和 YAML。验收记录包括两柜模型、可见性、全场碰撞栅格、主通道路径及到临时原动力柜前的栅格路径。整机实走和 Btn05 接触验收在下方固定工位单独记录。[本机场景目录](outputs/factory_layouts) · [已发布清单](outputs/factory_layouts/catalog.json)
+
+```bash
+./scripts/run_factory_scans.sh list
+./scripts/run_factory_scans.sh view kemira editable overview
+./scripts/run_factory_scans.sh view kemira reference aisle
+./scripts/run_factory_scans.sh view robot_assembly editable cabinets
+```
+
+### 礼嘉原始 3DGS 实景评测
+
+礼嘉另有使用完整原始 NuRec 的工位。网页显示原生 Isaac 画面、D3 的两套坐标、连续两次按放和事件记录。工厂目录选「礼嘉」后可进入「礼嘉 3DGS 实景测评」。[礼嘉实景工作台](http://127.0.0.1:18768/factory/lijia-3dgs)
+
+原动力柜 `cab_01` 位于 map 原点。GGD-D3 的设备 ID 为 `d3_01`，USD 根原点在 **(0.050, 1.550, 0.000) 米**，四元数 xyzw 为 **(0, 0, 0, 1)**，柜门朝 +X。换算到礼嘉原始扫描系为 **(−29.460, −8.660, −0.177) 米**。坐标取柜体根，原动力柜 Btn05 是本工位的评分构件。工作区的 5 cm 导航栅格包含两台柜；未知区保留。[坐标文件](outputs/lijia_3dgs_eval/d3_pose.json) · [栅格包](outputs/lijia_3dgs_eval/ros_map.zip)
+
+```bash
+./scripts/run_lijia_3dgs.sh start
+curl 'http://127.0.0.1:18774/sim/ground_truth?object_ids=d3_01'
+./scripts/run_lijia_3dgs.sh accept
+```
+
+完整传感器实例采用 ROS 2 Humble 域 177 和 HTTP 18774。网页演示使用域 178、HTTP 18775，优先绘制桌面视口。模型快照从同一次 H012 R4 发布包提取。原始高斯提供外观，四路深度将同光心对实扫表面的光轴 Z 与动态机器人、柜体的 RTX Z 取近值。雷达使用一层地坪与实扫碰撞表面。发布包中含完整高斯、USD、URDF、相对网格、接口启动器及复验记录。[场景 USD](outputs/lijia_3dgs_eval/lijia_h012.usda) · [交付包](outputs/lijia_3dgs_eval/礼嘉3DGS_H012双柜评测场景.zip)
+
+接收方可在解压目录运行 `python demo.py --check-interfaces`，读取 D3 位姿，复验传感器，并用种子 42 检查原动力柜 Btn05 的两次按放。已收到原场景的同事只需追加小补充包。[完整演示包](outputs/lijia_3dgs_eval/收包演示/礼嘉3DGS_H012双柜评测场景_含Demo.zip) · [补充包](outputs/lijia_3dgs_eval/收包演示/礼嘉收包Demo_补充.zip) · [收包用法和需求对照](power_eval/lijia/receiver/收包演示.md)
+
+服务器版让内网 HTTP、ROS 和网页视口共享同一台 H012。团队程序直接调用服务器 TCP 18774 上的 `GET /sim/status`、`POST /sim/reset` 和 `GET /sim/ground_truth`。`GET /sim/interfaces.json` 提供该实例的话题、标定、关节参数和地图下载地址。Humble 客户端设置域 177、`ROS_LOCALHOST_ONLY=0`、`RMW_IMPLEMENTATION=rmw_fastrtps_cpp`，下载 `/sim/ros2.xml` 并将 `FASTRTPS_DEFAULT_PROFILES_FILE` 指向本地文件，即可跨网段通过 TCP 18775 接收七路 RGB、四路深度、前后点云及收发控制。在局域网浏览器打开[H012 实时画面](http://10.10.10.9:18776/)即可免账号旁观当前 Agent 回合。演示控制可用 SSH 转发 28768 后进入[服务器工作台](http://127.0.0.1:28768/factory/lijia-3dgs)。
+
+[可转发的礼嘉用户端接口说明（内含双按客户端）](outputs/lijia_3dgs_eval/礼嘉H012用户端接口说明.html) · [Agent 精简接口](docs/礼嘉H012_Agent精简接口.md) · [Agent 工具转发包](outputs/lijia_3dgs_eval/礼嘉H012_Agent接口包.zip)
+
+### 原动力柜 Btn05 操作验证
+
+在[现场演示](http://127.0.0.1:18768/factory/demo)点「打开 Isaac Sim」，再点「连续按两次 Btn05」。H012 以连续逆运动学参考轨迹驱动右手。首次有效按压点亮按钮自身的绿灯，松手保持，第二次按压熄灭。网页读取原生视口、灯态和本轮四条按放记录。演示按需关闭机载相机，完整外部接口另有七路相机。
+
+操作基准工位沿用原动力柜已验操作点，旁边仅保留暂存的 GGD-D3。两柜中的机械关节、材质和标牌来自各自的源 USD。按现场布局搭建的各厂房另有导航栅格，正式操作位待选定。
+
+```bash
+./scripts/run_btn05_demo.sh
+./scripts/run_factory_eval.sh view --directory outputs/factory_nav_power
+```
+
+[双柜基准与历史回合](http://127.0.0.1:18768/factory/operations) · [双柜工位 USD](outputs/factory_nav_power/power_cabinet.usda) · [基准工位栅格](outputs/factory_nav_power/ros_map.zip)
+
+### ROS 2 Humble 外部测评接口
+
+统一接口使用独立的 H012 R4 工厂实例。外部程序可以发布底盘、升降、头部和右臂指令，持续收取七路 RGB、四路深度、前后点云及 TF。用 HTTP 重置回合和读取原动力柜的按钮状态、按压与释放事件。
+
+```bash
+./scripts/run_unified_sim.sh --domain 174 --port 18771 --output outputs/unified_demo
+# 在另一个终端用固定种子从外部连续按两次 Btn05
+./scripts/run_unified_client.sh accept_btn05 --seed 42 \
+  --interfaces outputs/unified_demo/interfaces.json --output outputs/unified_demo_test
+```
+
+[接口、布置和启停说明](docs/H012统一仿真接口.md) · [本机当前状态](http://127.0.0.1:18771/sim/status) · [查看原动力柜与本轮事件](http://127.0.0.1:18771/sim/ground_truth?object_ids=cab_01)
+
 ### 电力操作统一评测
 
 打开 **仿真工具 → 电力操作评测**，或在项目根目录运行以下命令。浏览器工作台在本机 18768 端口，评测使用独立 Isaac Sim 6.2 进程。
@@ -99,9 +164,13 @@ RouteManager无头启动用`HEADLESS=1 ./scripts/run.sh`；换环境用`ISAAC_PY
 
 首版使用固定台架上的 H012 单右臂 RM65、CTAG2F120 和红绿自复位按钮。可测试单钮、两种顺序、五类中文指令，以及固定、六面图片、三维工厂背景。工作台支持参考脚本、误按和静止负对照、HTTP 策略与本地 LeRobot checkpoint。选择批次可查看物理行程、实际接触、回位、成功率、受扰后的自主恢复率与延迟，并对完整批次做配对比较。运行清单、逐回合 JSON 和独立 HTML 报告在 `outputs/power_eval/`。[评分、模型接入与实验契约](docs/电力操作评测契约.md)
 
-配置时可在「台架取景」切换前视和腕部，放大查看所选背景最近保存的初态帧。「本次评测计划」随任务、指令、种子和重复次数实时更新。批次列表可按标识或策略搜索，报告内可按回合、指令或结果筛选证据。
+[评测首页](http://127.0.0.1:18768/)先选任务。可以搜索动作、型号、批次或策略，点击任务进入配置，点击批次标题打开实测报告。
 
-工作台顶部的 [D3 旋钮](http://127.0.0.1:18768/d3) 使用 H012 驻车整机、右手和 D3 原生 026 储能开关。选择「仿真评测」可看双指带载转角、退出净空和 018 储能灯。「轨迹采集」默认安排两个采集种子，柜体定版后先复验正例和静止对照，再按 HDF5 5.0.0 封存。批次页支持停止；采集报告可打开胸腕视频、关节与夹爪同步回放并导出人工区间标注。三维回放和数据布局见[旋钮采集与回放](docs/电力操作评测契约.md#d3-储能旋钮)。
+[台架按钮](http://127.0.0.1:18768/buttons)配置时可在「台架取景」切换前视和腕部，放大查看所选背景最近保存的初态帧。「本次评测计划」随任务、指令、种子和重复次数实时更新。批次列表可按标识或策略搜索，报告内可按回合、指令或结果筛选证据。
+
+任务库里的 [D3 旋钮](http://127.0.0.1:18768/d3) 使用 H012 驻车整机、右手和 D3 原生 026 储能开关。选择「仿真评测」可看双指带载转角、退出净空和 018 储能灯。「轨迹采集」默认安排两个采集种子，柜体定版后先复验正例和静止对照，再按 HDF5 5.0.0 封存。批次页支持停止；采集报告可打开胸腕视频、关节与夹爪同步回放并导出人工区间标注。三维回放和数据布局见[旋钮采集与回放](docs/电力操作评测契约.md#d3-储能旋钮)。
+
+[D3 026 的首个实训 ACT 模型](outputs/training/d3_026_act_wrist_v1/README.md)使用右腕图像、右臂关节和夹爪开口。运行 `./outputs/training/d3_026_act_wrist_v1/evaluate.sh` 可在采集时封存的柜体上复测。[三种子实测报告](outputs/power_eval/d3_026_act_wrist_v1_archived/report.html)
 
 ### VR双手示教
 

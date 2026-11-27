@@ -12,8 +12,12 @@ class RobotCameras:
         cameras = {p.GetName():p for p in Usd.PrimRange(root) if p.IsA(UsdGeom.Camera)}
         cache = UsdGeom.XformCache()
         paths = []
-        for role, name in (("chest","chest_gemini_335l_rgb_camera"),("wrist","right_wrist_d435_rgb_camera")):
-            src = cameras[name]
+        by_role = {p.GetAttribute("routeManager:role").Get(): p for p in cameras.values()
+                   if p.HasAttribute("routeManager:role")}
+        # 换装时设备角色稳定，历史资产仍可按原来的相机名读取。
+        for role, device_role, legacy_name in (("chest", "chest_camera", "chest_gemini_335l_rgb_camera"),
+                                                ("wrist", "right_hand_camera", "right_wrist_d435_rgb_camera")):
+            src = by_role.get(device_role) or cameras[legacy_name]
             link = src.GetParent()
             while not link.HasAPI(UsdPhysics.RigidBodyAPI):
                 link = link.GetParent()
