@@ -128,7 +128,8 @@ class EpisodeObserver:
                 self.writer.rgb(role,im,ts,sim,"Isaac RTX "+role,"isaac_simulation_time",self.w.rig.calibration[role])
         if save:
             from PIL import Image
-            for role,im in images.items():
+            previews = {**images, "wrist": self.w.rig.capture_wrist(self.w)}
+            for role,im in previews.items():
                 Image.fromarray(im).save(self.out/(save+"_"+role+".png"))
         return images
 

@@ -51,13 +51,13 @@ def editable_stage(context):
     return stage
 
 
-def import_asset(asset, file_path, context):
+def import_asset(asset, file_path, context, parent_path=None):
     stage = editable_stage(context)
     src = Usd.Stage.Open(str(file_path), load=Usd.Stage.LoadNone)
     if not src or not src.GetDefaultPrim():
         raise ValueError(f"USD 缺少可引用的默认物体：{file_path.name}")
     root = stage.GetDefaultPrim()
-    parent = root.GetPath() if root else Sdf.Path.absoluteRootPath
+    parent = Sdf.Path(parent_path) if parent_path else (root.GetPath() if root else Sdf.Path.absoluteRootPath)
     path = omni.usd.get_stage_next_free_path(stage, str(parent.AppendChild(Tf.MakeValidIdentifier(asset.name))), False)
     ok, _ = omni.kit.commands.execute("RouteManagerImportAsset", usd_context=context, path_to=Sdf.Path(path),
                                       asset_path=str(file_path), simready=asset.source == catalog.SOURCES[1])
@@ -68,6 +68,7 @@ def import_asset(asset, file_path, context):
 
 class AssetSearchExtension(omni.ext.IExt):
     def on_startup(self, ext_id):
+        self._web_bridge = None
         self._task = None
         self._editor_task = None
         self.window = None
@@ -75,9 +76,29 @@ class AssetSearchExtension(omni.ext.IExt):
         self._ext_id = ext_id
         omni.kit.actions.core.get_action_registry().register_action(
             ext_id, "open_search", self.open_window, display_name="中文资产搜索")
-        self._menus = [MenuItemDescription(name="中文资产搜索", onclick_action=(ext_id, "open_search"))]
+        omni.kit.actions.core.get_action_registry().register_action(
+            ext_id, "open_asset_site", self.open_asset_site, display_name="中文资产库网站")
+        self._menus = [MenuItemDescription(name="中文资产搜索", onclick_action=(ext_id, "open_search")),
+                       MenuItemDescription(name="中文资产库网站", onclick_action=(ext_id, "open_asset_site"))]
         omni.kit.commands.register(RouteManagerImportAssetCommand)
         add_menu_items(self._menus, "仿真工具")
+        # 网站只提交文件引用；读写场景仍由 Kit 主线程完成，与原有窗口共用导入约束。
+        try:
+            if str(catalog.PROJECT) not in sys.path:
+                sys.path.insert(0, str(catalog.PROJECT))
+            import importlib
+            from asset_library import catalog as web_catalog
+            importlib.reload(web_catalog)
+            from asset_library import kit_bridge
+            importlib.reload(kit_bridge)
+            self._web_bridge = kit_bridge.KitBridge(import_asset, editable_stage)
+        except Exception as exc:
+            import carb
+            carb.log_warn(f"中文资产网站连接未启动：{exc}")
+
+    def open_asset_site(self):
+        import webbrowser
+        webbrowser.open("http://127.0.0.1:18790/")
 
     def open_window(self):
         if self.window:
@@ -212,6 +233,9 @@ class AssetSearchExtension(omni.ext.IExt):
         self._run(run)
 
     def on_shutdown(self):
+        if self._web_bridge:
+            self._web_bridge.close()
+            self._web_bridge = None
         if self._editor_task and not self._editor_task.done():
             self._editor_task.cancel()
         if self._task and not self._task.done():

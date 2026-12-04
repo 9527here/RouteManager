@@ -17,7 +17,7 @@ from .scene import CABINET_PRIM, FLOOR, HALL, ROBOT_PRIM
 
 
 class FactoryWorld:
-    def __init__(self, app, scene_file, start, gui=False):
+    def __init__(self, app, scene_file, start, gui=False, *, physics_hz=PHYSICS_HZ):
         import omni.physx
         import omni.usd
         from isaacsim.core.experimental.utils import app as clock
@@ -56,7 +56,7 @@ class FactoryWorld:
                 if prim.HasAPI(UsdPhysics.RigidBodyAPI):
                     PhysxSchema.PhysxContactReportAPI.Apply(prim).CreateThresholdAttr(0.0)
         self.kin = PadKinematics(self.stage, self.root)
-        self.sim.setup_simulation(dt=1 / PHYSICS_HZ)
+        self.sim.setup_simulation(dt=1 / physics_hz)
         self.sim.enable_gpu_dynamics(False)
         self.sim.enable_fabric(False)
         for _ in range(5):
@@ -85,7 +85,7 @@ class FactoryWorld:
         self.sub = omni.physx.get_physx_simulation_interface().subscribe_contact_report_events(
             self._on_contact
         )
-        self.sim.step(steps=180)
+        self.sim.step(steps=round(.75 * physics_hz))
         clock.pause(commit=True)
         cfg = json.loads(self.root.GetAttribute("routeManager:mobileConfig").Get())
         self.drive = Controller(cfg)

@@ -5,6 +5,10 @@ from scipy.interpolate import PchipInterpolator
 from scipy.spatial.transform import Rotation
 
 
+class PressPathToleranceError(ValueError):
+    """连续进给在实测起姿下未通过原有的直线或姿态校验。"""
+
+
 def press_curve(chain, start, face, axis, orientation, speed_caps):
     origin, _ = chain.forward(start)
     destination = face - 0.0065 * axis
@@ -24,11 +28,13 @@ def press_curve(chain, start, face, axis, orientation, speed_caps):
     for s in np.linspace(0.0, 1.0, 65):
         p, rot = chain.forward(path(s))
         expected = origin + (1.0 - (1.0 - s) ** 1.5) * travel
-        if (
-            np.linalg.norm(p - expected) > 0.0015
-            or Rotation.from_matrix(rot @ orientation.T).magnitude() > 0.035
-        ):
-            raise ValueError("连续按钮轨迹超出指尖直线或姿态容差")
+        distance_error = np.linalg.norm(p - expected)
+        angle_error = Rotation.from_matrix(rot @ orientation.T).magnitude()
+        if distance_error > 0.0015 or angle_error > 0.035:
+            raise PressPathToleranceError(
+                f"连续按钮轨迹超出指尖直线或姿态容差 "
+                f"(s={s:.3f}, {1000 * distance_error:.2f} mm, {np.degrees(angle_error):.2f}°)"
+            )
     u = np.linspace(0.0, 1.0, 257)
     s = u**3 * (10.0 - 15.0 * u + 6.0 * u * u)
     ds = 30.0 * u * u * (1.0 - u) ** 2

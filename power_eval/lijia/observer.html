@@ -15,29 +15,46 @@
     .heading { margin: 22px 0 12px; }
     h1 { margin: 0; font-size: clamp(24px, 4vw, 36px); line-height: 1.3; font-weight: 650; }
     #status { margin: 0; font-size: 15px; color: #73432f; }
+    .view-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+    .view-controls[hidden] { display: none; }
+    .view-controls button { font: inherit; font-size: 14px; color: #342c26; background: #faf8f2; border: 1px solid #b1a99c; border-radius: 4px; padding: 5px 11px; cursor: pointer; }
+    .view-controls button[aria-pressed="true"] { color: #fff; background: #714b3b; border-color: #714b3b; }
     figure { margin: 0; }
-    .screen { position: relative; aspect-ratio: 16/9; background: #232624; }
+    .screen { position: relative; aspect-ratio: var(--frame-ratio, 16 / 9); background: #232624; }
     img { width: 100%; height: 100%; object-fit: contain; display: block; }
     img:not([src]) { visibility: hidden; }
     figcaption { padding: 10px 0; font-size: 14px; }
     .episode { border-top: 1px solid #cdcac0; margin: 0; padding-top: 12px; overflow-wrap: anywhere; color: #4b4f4a; font-size: 14px; }
+    header a { color: #743f2a; text-underline-offset: .2em; padding: 10px 0; }
+    #camera-use { margin: 6px 0; color: #4b4f4a; font-size: 14px; }
   </style>
 </head>
 <body>
   <main>
-    <header><strong>RouteManager</strong><span>礼嘉工位</span></header>
+    <header><strong>RouteManager</strong><span>礼嘉工位</span><a href="/stations">工位与接口</a></header>
     <div class="heading"><h1>H012 实时画面</h1><p id="status" role="status">正在连接仿真…</p></div>
+    <div id="view-controls" class="view-controls" role="group" aria-label="画面来源" hidden>
+      <button type="button" data-view="viewport" aria-pressed="false">现场视口</button>
+      <button type="button" data-view="wrist" aria-pressed="false">__WRIST_LABEL__</button>
+      <button type="button" data-view="paused" aria-pressed="false">暂停画面</button>
+    </div>
     <figure>
       <div class="screen"><img id="frame" alt="礼嘉仿真中 H012 与电力柜的实时画面"></div>
       <figcaption><span id="view">Isaac 视口</span><span id="time"></span></figcaption>
     </figure>
     <p class="episode">当前回合　<span id="episode">等待画面</span></p>
+    <p id="camera-use" hidden></p>
   </main>
   <script>
     const frame = document.getElementById('frame');
+    const screen = frame.parentElement;
     const statusText = document.getElementById('status');
+    const controls = document.getElementById('view-controls');
+    const wristEnabled = document.body.hasAttribute('data-wrist-view');
     const views = {side: '机械臂侧视', button: '按钮近景', gallery: '厂房俯视', row: 'D3 柜位',
-      conveyor: '坡道通道', receiving: '工位总览', custom: '手动视角'};
+      conveyor: '坡道通道', receiving: '工位总览', custom: '手动视角', right_wrist: 'H012 右腕'};
+    let selected = wristEnabled ? 'paused' : 'viewport';
+    let generation = 0;
     let lastFrame = null;
     let advancedAt = 0;
     let connectedAt = 0;
@@ -45,33 +62,62 @@
     let broken = false;
 
     function connect() {
+      generation += 1;
       lastFrame = null;
       advanced = false;
       broken = false;
       connectedAt = performance.now();
       advancedAt = connectedAt;
+      if (selected !== 'wrist') screen.style.removeProperty('--frame-ratio');
+      if (selected === 'paused') {
+        frame.removeAttribute('src');
+        document.getElementById('view').textContent = '画面已暂停';
+        document.getElementById('time').textContent = '';
+        document.getElementById('camera-use').hidden = true;
+        statusText.textContent = '请选择现场视口或右腕';
+        return;
+      }
       statusText.textContent = '正在连接仿真…';
-      frame.src = '/live.mjpg?t=' + Date.now();
+      frame.alt = selected === 'wrist' ? 'H012 右腕相机中的实时画面' : '礼嘉仿真中 H012 与电力柜的实时画面';
+      frame.src = (selected === 'wrist' ? '/wrist.mjpg' : '/live.mjpg') + '?t=' + Date.now();
     }
 
     frame.addEventListener('error', () => { broken = true; });
 
     async function update() {
+      const expected = generation;
       try {
-        const response = await fetch('/state', {cache: 'no-store', signal: AbortSignal.timeout(6000)});
+        if (selected === 'paused') return;
+        const url = selected === 'wrist' ? '/state?view=wrist' : '/state';
+        const response = await fetch(url, {cache: 'no-store', signal: AbortSignal.timeout(6000)});
         if (!response.ok) throw new Error();
         const meta = await response.json();
+        if (expected !== generation) return;
         if (lastFrame !== null && lastFrame !== meta.frame) {
           advanced = true;
           advancedAt = performance.now();
         }
         lastFrame = meta.frame;
         if (broken || performance.now() - advancedAt > 8000) throw new Error();
-        document.getElementById('view').textContent = views[meta.view] || 'Isaac 视口';
+        let size = '';
+        if (selected === 'wrist' && meta.size) {
+          screen.style.setProperty('--frame-ratio', meta.size.join(' / '));
+          size = ' · ' + meta.size.join(' × ');
+        }
+        document.getElementById('view').textContent = (views[meta.view] || 'Isaac 视口') + size;
         document.getElementById('time').textContent = '仿真时间　' + (meta.stamp.sec + meta.stamp.nanosec / 1e9).toFixed(2) + ' 秒';
         document.getElementById('episode').textContent = meta.episode_id;
+        if (meta.robot_cameras) {
+          const names = {head:'头前',left:'头左',right:'头右',rear:'头后',chest:'胸前',left_wrist:'左腕',right_wrist:'右腕'};
+          const roles = meta.robot_cameras.active_roles.map(role => names[role] || role);
+          const use = document.getElementById('camera-use');
+          use.hidden = false;
+          use.textContent = roles.length ? '正在取图　' + roles.join('、') : '机载相机待机，等候 Agent 订阅图像';
+        }
         statusText.textContent = advanced && frame.naturalWidth ? '画面更新中' : '等待新画面…';
       } catch {
+        if (expected !== generation) return;
+        document.getElementById('camera-use').hidden = true;
         if (performance.now() - connectedAt > 4000) connect();
         statusText.textContent = '等待实时画面，正在重连…';
       } finally {
@@ -79,6 +125,21 @@
       }
     }
 
+    if (wristEnabled) {
+      controls.hidden = false;
+      const buttons = controls.querySelectorAll('button');
+      for (const button of buttons) {
+        button.setAttribute('aria-pressed', String(button.dataset.view === selected));
+        button.addEventListener('click', () => {
+          if (selected === button.dataset.view) return;
+          selected = button.dataset.view;
+          for (const option of buttons) {
+            option.setAttribute('aria-pressed', String(option === button));
+          }
+          connect();
+        });
+      }
+    }
     connect();
     update();
   </script>

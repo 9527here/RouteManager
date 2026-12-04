@@ -53,13 +53,15 @@ python3 scripts/link_asset_library.py status
 
 源码`assets/`保存小型参数、来源清单和构建说明；完整模型在外部库，采集与验收产物在本机`outputs/`，均不混入源码提交。外部库及工具版本登记在`third_party/libraries.json`，不是自动安装器。
 
-本机资产库的日常入口为 [vla_data/README](third_party/vla_assets/README.md)。[H012 当前运行版](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/README.md)为 R4，采用 R2 修订的 Gemini 305g 左右腕支架，提供整机与独立单右臂 USD、ROS2 设备桥 v2 和 `run.sh`。头部四路俯视 10°，胸部以 −5° 支架读数启动并采用实测手眼，双腕设为俯视 15°、640×480 标称内参。[七路安装角与光学外参](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/docs/七路相机安装角.json)。RMV01016 上支架 21.0 g，RMV01017 外侧下固定支架 25.4 g。每侧 J6 采用 428.11 g 仿真估值，已包含 121.37 g 的 CT119 转接法兰。[合成依据与惯量](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/docs/J6与CT119质量属性.json)。可根据旧拆件合重和新件名义质量做[换件差量核算](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/J6换件差量核算.md)，或直接取得[总成质量属性](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/docs/J6质量属性获取.md)。头前、胸部和双腕按同一相机开关发布 RGB 与光轴深度（32FC1，米）。整机默认开启胸部和右腕，单右臂用 `bash run.sh --model right` 即可从右腕取图；整机原生滑块用 `bash run.sh --inspect`。CPU PhysX 为 240 Hz，ROS 域为 58。[本版验收](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/docs/validation_summary.json) · [七路启动画面](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/docs/七路相机初始视角.jpg)
+本机资产库的日常入口为 [vla_data/README](third_party/vla_assets/README.md)。[H012 当前运行版](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/README.md)为 R5。升降从最低位向上为 0–0.65 m，腰部从直立向前为 0–90°。R5 采用 R2 修订的 Gemini 305g 左右腕支架，提供整机与独立单右臂 USD、ROS2 设备桥 v2 和 `run.sh`。头部四路俯视 10°，胸部以 −5° 支架读数启动并采用实测手眼，双腕设为俯视 15°、640×480 标称内参。[七路安装角与光学外参](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/docs/七路相机安装角.json)。RMV01016 上支架 21.0 g，RMV01017 外侧下固定支架 25.4 g。每侧 J6 采用 428.11 g 仿真估值，已包含 121.37 g 的 CT119 转接法兰。[合成依据与惯量](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/docs/J6与CT119质量属性.json)。可根据旧拆件合重和新件名义质量做[换件差量核算](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/J6换件差量核算.md)，或直接取得[总成质量属性](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/docs/J6质量属性获取.md)。头前、胸部和双腕按同一相机开关发布 RGB 与光轴深度（32FC1，米）。整机默认开启胸部和右腕，单右臂用 `bash run.sh --model right` 即可从右腕取图；整机原生滑块用 `bash run.sh --inspect`。CPU PhysX 为 240 Hz，ROS 域为 58。[本版验收](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/docs/validation_summary.json) · [七路启动画面](third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/docs/七路相机初始视角.jpg)
 
 11 月 18 日交付更新将 CTAG2F120 调到每只 1.5 kg，差额计入夹爪本体，惯量按本体质量比缩放。整机与单右臂均复验了逐体物性和 120 mm 开合。整机开启预测式连续碰撞检测后，原右臂截图姿态穿入峰值约 0.99 mm。
 
 同日整机补齐了同臂非相邻、双臂之间和臂对机身附件的 1141 对自碰撞。截图折叠姿态由原生驱动接触阻挡，实际右第 2 连杆到第 5 连杆和腕部的净空为约 6.9 和 2.4 mm。双臂交叉、退回、升降和夹爪行程见[11 月 18 日原版验收](outputs/h012_self_collision_20261118/final/docs/arm_self_collision_validation.json)。
 
 **Isaac Sim 中文搜资产。** 在普通 Isaac Sim 6.2 中打开 **仿真工具 → 中文资产搜索**，点搜索词框或 **中文输入**，在系统输入窗口用拼音选词，回车搜索。可以输入品牌、型号或用途，例如“智元 G2”“能观察电信号随时间变化的仪器”。所选库没有匹配时，窗口会显示其他已接入库的候选入口。在结果框选中资产，再点 **导入所选资产到当前场景**。在线 SimReady 首次导入时下载所选 USD 包；Genie 和 Oxford 读取本机文件。物体作为独立 USD 引用出现在场景树中，支持移动、撤销和重做。托管机器人会话中的静态背景继续走 Genie／SimScene 面板。换机器时，在扩展管理器添加本项目 `exts/` 目录并启用 `routemanager.asset_search`，保持项目资产路径可访问。
+
+**中文资产库网站。** 执行 `./scripts/run_asset_library.sh`，打开 [本机资产库](http://127.0.0.1:18790/)。界面参考 SimReady，支持中文搜索、类别／来源／格式／层级筛选、真实 3D 预览与原文件路径查看。在 Isaac Sim 6.2 启用“中文资产搜索”扩展并暂停仿真后，可从网页导入当前编辑场景；也可从“仿真工具 → 中文资产库网站”打开。模型保持原位，网页只缓存派生预览。[配置与实现](asset_library/README.md)
 
 ### 2. 准备配置
 
@@ -122,7 +124,11 @@ curl 'http://127.0.0.1:18774/sim/ground_truth?object_ids=d3_01'
 
 接收方可在解压目录运行 `python demo.py --check-interfaces`，读取 D3 位姿，复验传感器，并用种子 42 检查原动力柜 Btn05 的两次按放。已收到原场景的同事只需追加小补充包。[完整演示包](outputs/lijia_3dgs_eval/收包演示/礼嘉3DGS_H012双柜评测场景_含Demo.zip) · [补充包](outputs/lijia_3dgs_eval/收包演示/礼嘉收包Demo_补充.zip) · [收包用法和需求对照](power_eval/lijia/receiver/收包演示.md)
 
-服务器版让内网 HTTP、ROS 和网页视口共享同一台 H012。团队程序直接调用服务器 TCP 18774 上的 `GET /sim/status`、`POST /sim/reset` 和 `GET /sim/ground_truth`。`GET /sim/interfaces.json` 提供该实例的话题、标定、关节参数和地图下载地址。Humble 客户端设置域 177、`ROS_LOCALHOST_ONLY=0`、`RMW_IMPLEMENTATION=rmw_fastrtps_cpp`，下载 `/sim/ros2.xml` 并将 `FASTRTPS_DEFAULT_PROFILES_FILE` 指向本地文件，即可跨网段通过 TCP 18775 接收七路 RGB、四路深度、前后点云及收发控制。在局域网浏览器打开[H012 实时画面](http://10.10.10.9:18776/)即可免账号旁观当前 Agent 回合。演示控制可用 SSH 转发 28768 后进入[服务器工作台](http://127.0.0.1:28768/factory/lijia-3dgs)。
+当前服务器评测工位使用礼嘉可编辑工厂与 GGD_D3_1201，机器人、ROS 和网页共享一台 H012。HTTP 18804、ROS 域 181、Fast DDS TCP 18805。独立进程按订阅渲染机载相机，图像和反馈使用曝光时刻的物理时间戳。七路机载相机按原比例渲染到 1080 行，头部四路为 1728×1080，胸前与双腕为 1440×1080。网页可切换现场与右腕，默认暂停。服务器旧工位的对照数据见[异步发布实测](outputs/lijia_factory_eval/async_ab_20261127_3uQ3dL/异步发布实测.md)及[持续与按需四轮实测](outputs/lijia_factory_eval/two_camera_20261130_UIqeJ8/礼嘉双视角评测.md)。[当前网页](http://10.10.10.9:18806/) · [D3 用户端说明](docs/礼嘉D3按需收图.md) · [下载 Agent 客户端](http://10.10.10.9:18804/sim/agent.zip)
+
+礼嘉正式工位的 ROS TF 树以 `base_link` 为根，动态 `/tf` 使用 Reliable、Volatile。底盘在 `map` 系的仿真真值由 `GET /sim/ground_truth` 的 `robot_pose` 提供给评测端。
+
+礼嘉原始 3DGS 的七路相机默认各自渲染。胸前与双腕共用一个渲染图集时，同帧与按钮事件通过，但厂房背景和腕部深度出现明显偏差。独立产品集中读回保留了画面。本次网页 FPS 依次为原版 1.52、图集 1.54、独立产品集中读回 1.49。[同姿态图像和种子 42 三组实测](outputs/lijia_3dgs_eval/verification/tiled_rgbd_20261127_Ywxiba/三路RGBD对照.md)
 
 [可转发的礼嘉用户端接口说明（内含双按客户端）](outputs/lijia_3dgs_eval/礼嘉H012用户端接口说明.html) · [Agent 精简接口](docs/礼嘉H012_Agent精简接口.md) · [Agent 工具转发包](outputs/lijia_3dgs_eval/礼嘉H012_Agent接口包.zip)
 
@@ -154,10 +160,9 @@ curl 'http://127.0.0.1:18774/sim/ground_truth?object_ids=d3_01'
 
 ### 电力操作统一评测
 
-打开 **仿真工具 → 电力操作评测**，或在项目根目录运行以下命令。浏览器工作台在本机 18768 端口，评测使用独立 Isaac Sim 6.2 进程。
+日常测评使用服务器工位。打开 **仿真工具 → 电力操作评测** 即可进入浏览器。下方本机工作台和命令记录的是独立开发工具。[服务器测评入口](http://10.10.10.9:18804/)
 
 ```bash
-./scripts/run_power_eval.sh serve --open
 # 默认运行四个按钮任务，每项十个种子、每种子两次，共 80 回合
 ./scripts/run_power_eval.sh run --output outputs/power_eval/my_baseline
 ```
@@ -171,6 +176,8 @@ curl 'http://127.0.0.1:18774/sim/ground_truth?object_ids=d3_01'
 任务库里的 [D3 旋钮](http://127.0.0.1:18768/d3) 使用 H012 驻车整机、右手和 D3 原生 026 储能开关。选择「仿真评测」可看双指带载转角、退出净空和 018 储能灯。「轨迹采集」默认安排两个采集种子，柜体定版后先复验正例和静止对照，再按 HDF5 5.0.0 封存。批次页支持停止；采集报告可打开胸腕视频、关节与夹爪同步回放并导出人工区间标注。三维回放和数据布局见[旋钮采集与回放](docs/电力操作评测契约.md#d3-储能旋钮)。
 
 [D3 026 的首个实训 ACT 模型](outputs/training/d3_026_act_wrist_v1/README.md)使用右腕图像、右臂关节和夹爪开口。运行 `./outputs/training/d3_026_act_wrist_v1/evaluate.sh` 可在采集时封存的柜体上复测。[三种子实测报告](outputs/power_eval/d3_026_act_wrist_v1_archived/report.html)
+
+开启 RGB 的新评测会为网页保存 1280×720 的腕部参考图，点图可看原始像素。按钮页保存首回合初态，D3 页可切换初态和终态。
 
 ### VR双手示教
 

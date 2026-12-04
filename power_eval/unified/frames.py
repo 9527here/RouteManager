@@ -24,27 +24,32 @@ def as_pose(m):
 
 def transform(parent, child, m, t):
     data = as_pose(m)
+    return pose_message(parent, child, data["position"], data["orientation"], t)
+
+
+def pose_message(parent, child, position, orientation, t):
     msg = TransformStamped()
     msg.header.frame_id, msg.child_frame_id, msg.header.stamp = parent, child, t
     (
         msg.transform.translation.x,
         msg.transform.translation.y,
         msg.transform.translation.z,
-    ) = data["position"]
+    ) = position
     (
         msg.transform.rotation.x,
         msg.transform.rotation.y,
         msg.transform.rotation.z,
         msg.transform.rotation.w,
-    ) = data["orientation"]
+    ) = orientation
     return msg
 
 
 class Frames:
-    def __init__(self, w, scan):
+    def __init__(self, w, scan, *, robot_local_tf=False):
         from pxr import Usd, UsdGeom, UsdPhysics
 
         self.w = w
+        self.robot_local_tf = robot_local_tf
         cache = UsdGeom.XformCache()
         self.fixed = {}
         self.dynamic = {}
@@ -106,8 +111,12 @@ class Frames:
             self.fixed[side + "_lidar"] = (mount, r)
         if set(self.cameras) != set(ROLES.values()):
             raise RuntimeError("R4 七路相机角色不匹配")
+        self.base_index = w.links["base_link"]
+        self.dynamic_edges = tuple(self.dynamic.items())
+        self.parent_indices = np.array([w.links[parent] for _, parent in self.dynamic_edges], dtype=np.intp)
+        self.child_indices = np.array([w.links[child] for child, _ in self.dynamic_edges], dtype=np.intp)
 
-    def publish(self, bridge, t, static=False):
+    def publish(self, bridge, t, static=False, only_subscribed=False):
         if static:
             bridge.static.publish(
                 TFMessage(
@@ -117,21 +126,32 @@ class Frames:
                     ]
                 )
             )
+        if only_subscribed and not bridge.tf.get_subscription_count():
+            return
         poses = self.w.arm.get_link_transforms()[0]
-        by_name = {n: matrix(poses[i]) for n, i in self.w.links.items()}
-        base = by_name["base_link"]
-        edges = [transform("map", "base_link", base, t)]
-        for child, parent in self.dynamic.items():
-            edges.append(
-                transform(
-                    parent, child, np.linalg.solve(by_name[parent], by_name[child]), t
-                )
+        rotations = Rotation.from_quat(poses[:, 3:])
+        matrices = rotations.as_matrix()
+        # 刚体逆变换只需转置旋转矩阵。一次批量计算所有相对位姿。
+        parent_inverse = matrices[self.parent_indices].transpose(0, 2, 1)
+        offsets = poses[self.child_indices, :3].astype(float) - poses[self.parent_indices, :3]
+        translations = (parent_inverse @ offsets[..., None])[..., 0]
+        orientations = Rotation.from_matrix(parent_inverse @ matrices[self.child_indices]).as_quat()
+        base_pose = poses[self.base_index]
+        base_matrix = matrices[self.base_index]
+        edges = [
+            pose_message(parent, child, position, orientation, t)
+            for (child, parent), position, orientation in zip(
+                self.dynamic_edges, translations.tolist(), orientations.tolist(), strict=True
             )
-        ground = np.eye(4)
-        ground[:2, 3] = base[:2, 3]
-        yaw = np.arctan2(base[1, 0], base[0, 0])
-        ground[:3, :3] = Rotation.from_euler("z", yaw).as_matrix()
-        edges.append(
-            transform("base_link", "ground_reference", np.linalg.solve(base, ground), t)
-        )
+        ]
+        # 真机接口的 TF 树从底盘开始，世界系底盘位姿由评测真值接口提供。
+        if not self.robot_local_tf:
+            edges.insert(0, pose_message("map", "base_link", base_pose[:3].tolist(),
+                                         rotations[self.base_index].as_quat().tolist(), t))
+        yaw = np.arctan2(base_matrix[1, 0], base_matrix[0, 0])
+        ground_rotation = Rotation.from_euler("z", yaw).as_matrix()
+        ground_offset = base_matrix.T @ np.array([0.0, 0.0, -base_pose[2]])
+        ground_quat = Rotation.from_matrix(base_matrix.T @ ground_rotation).as_quat()
+        edges.append(pose_message("base_link", "ground_reference", ground_offset.tolist(),
+                                  ground_quat.tolist(), t))
         bridge.tf.publish(TFMessage(transforms=edges))

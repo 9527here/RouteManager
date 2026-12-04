@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>机器人关节工作台 · RouteManager</title>
+  <link rel="stylesheet" href="/workbench.css">
+  <script type="importmap">{"imports":{"three":"/vendor/build/three.module.js","three/addons/":"/vendor/examples/jsm/"}}</script>
+  <script type="module" src="/workbench.js"></script>
+</head>
+<body>
+<header class="nav">
+  <a class="brand" id="back" href="/"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="m14 2 11 6v12l-11 6-11-6V8zM3 8l11 6 11-6M14 14v12M8.5 5l11 6"/></svg><strong>RouteManager</strong></a>
+  <span class="crumb">/</span><a id="library" href="/">资产库</a><span class="crumb">/</span><span>关节工作台</span>
+  <form class="nav-search" action="/" role="search">
+    <button aria-label="在资产库搜索"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m12 12 5 5"/></svg></button>
+    <input name="q" type="search" aria-label="搜索资产" placeholder="搜索资产名称或型号…" autocomplete="off"><kbd>/</kbd>
+  </form>
+  <a class="return" id="backToList" href="/">← 返回资产列表</a>
+</header>
+<header class="model-head">
+  <div><h1 id="assetName">机器人关节工作台</h1><span id="filename"></span></div>
+  <div class="model-meta"><span id="rigInfo"></span><a id="details" href="/">技术参数 ↗</a></div>
+</header>
+<main>
+  <section class="stage" aria-label="三维姿态预览">
+    <canvas id="model" aria-label="拖动关节或连杆调姿，拖动背景旋转视角"></canvas>
+    <div class="stage-tools" id="tools" hidden>
+      <div id="poses" role="group" aria-label="预览姿态"></div>
+      <button id="play" aria-pressed="false">▶ 播放动作</button>
+      <button id="colliders" aria-pressed="false" title="显示 USD 碰撞源几何">碰撞体</button>
+      <button id="pins" aria-pressed="true">关节点</button>
+      <button id="camera" title="恢复初始观察视角">视角复位</button>
+    </div>
+    <span id="pinLabel" class="pin-label" hidden></span>
+    <span id="hoverLabel" class="pin-label pin-hover" hidden></span>
+    <details class="map-panel" id="mapPanel" hidden open>
+      <summary>关节分布图 <span>正视投影</span></summary>
+      <svg id="bodyMap" viewBox="0 0 230 156" aria-label="按连杆连接的关节分布图"></svg>
+    </details>
+    <p id="collisionStatus" role="status" class="collision-status" hidden></p>
+    <p class="stage-hint">拖关节或连杆调姿 · 拖背景旋转 · 滚轮缩放</p>
+    <p id="loading" class="loading" role="status">正在读取模型…</p>
+    <p class="notice" id="notice" role="status" hidden></p>
+  </section>
+  <aside aria-label="关节检查器">
+    <div class="inspector">
+      <div class="section-head"><h2>当前关节</h2><span class="axis-badge" id="axis">—</span></div>
+      <div class="readout">
+        <svg class="gauge" viewBox="0 0 104 88" aria-hidden="true">
+          <path d="M16 70a43 43 0 1 1 72 0" class="gauge-track"/>
+          <path id="gaugeFill" d="M16 70a43 43 0 1 1 72 0" pathLength="100" class="gauge-fill"/>
+          <g id="gaugeHand"><path d="M52 47V15"/><circle cx="52" cy="47" r="4"/></g>
+        </svg>
+        <div><h3 id="jointName">选择关节</h3><output id="value" for="position">—</output></div>
+      </div>
+      <p id="rawName"></p>
+      <div class="slider-row"><input id="position" type="range" step="any" aria-label="当前关节位置" disabled><button id="home" disabled>此关节复位</button></div>
+      <p id="limits"></p><dl id="params"></dl>
+    </div>
+    <div class="list-section"><div class="section-head"><h2>全部关节</h2><span id="jointCount"></span></div><div id="groups"></div></div>
+  </aside>
+</main>
+</body></html>

@@ -106,6 +106,12 @@ class Episode:
             self.cloud.max(axis=0).tolist(),
         ]
         deployment=json.loads((out/"scene.json").read_text())
+        self.d3 = None
+        if catalog := deployment.get("interaction_device"):
+            from .d3_device import D3Device
+
+            self.d3 = D3Device(w, paths[catalog["id"]], catalog)
+            self.d3.verify_mount(self.poses[self.d3.key])
         starts = deployment.get("starts_xy_yaw_deg", [p for _, p in GOALS.values()])
         for x, y, angle in starts:
             p = {
@@ -193,7 +199,12 @@ class Episode:
         w.environment_contacts.clear()
         w.contact_by_link.clear()
         w.control_contacts.clear()
+        if self.d3:
+            self.d3.reset()
         w.sim.step(steps=1)
+        if self.d3:
+            self.d3.update()
+            self.d3.verify_mount(self.poses[self.d3.key])
         if w.environment_contacts:
             raise RuntimeError("重置姿态产生了非目标接触")
         for key, a in self.devices.items():
@@ -237,6 +248,8 @@ class Episode:
         w = self.w
         w.control_contacts.clear()
         w.sim.step(steps=1)
+        if self.d3:
+            self.d3.update()
         if w.environment_contacts and self.safety == "NORMAL":
             self.safety, self.error = (
                 "LOCKED",
@@ -311,8 +324,12 @@ class Episode:
             )
         for key, device_pose in self.poses.items():
             if key not in self.devices:
+                state = {}
+                if self.d3 and key == self.d3.key:
+                    state = {"asset_version": self.d3.catalog["asset_version"],
+                             "sha256": self.d3.catalog["sha256"], "joint_topic": self.d3.catalog["joint_topic"]}
                 objects.append(
-                    {"id": key, "parent_id": None, "pose": device_pose, "state": {}}
+                    {"id": key, "parent_id": None, "pose": device_pose, "state": state}
                 )
         return {
             "episode_id": self.id,

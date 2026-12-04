@@ -23,12 +23,21 @@ WHEELS = tuple(s + "_wheel_joint" for s in MODULES)
 HEAD = ("head_yaw_joint", "head_pitch_joint")
 LIFT = ("lift_joint",)
 RIGHT = tuple(f"right_arm_{i}_joint" for i in range(1, 7))
+LEFT = tuple(f"left_arm_{i}_joint" for i in range(1, 7))
 GROUPS = {
     "chassis": STEER + WHEELS,
     "lift": LIFT,
     "head": HEAD,
     "arm": RIGHT,
     "gripper": ("right_gripper_joint",),
+    "left_arm": LEFT,
+    "left_gripper": ("left_gripper_joint",),
+}
+ARM_COMMAND_TOPICS = {
+    "arm": "/rm65_robot/sim/right_arm/control/joint_states",
+    "gripper": "/rm65_robot/sim/right_arm/control/gripper",
+    "left_arm": "/rm65_robot/sim/left_arm/control/joint_states",
+    "left_gripper": "/rm65_robot/sim/left_arm/control/gripper",
 }
 
 

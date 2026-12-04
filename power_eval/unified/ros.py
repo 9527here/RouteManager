@@ -14,10 +14,16 @@ from sensor_msgs.msg import JointState
 from tf2_msgs.msg import TFMessage
 from trajectory_msgs.msg import JointTrajectory
 
-from .contract import GROUPS, RIGHT, WHEELS, stamp, trajectory, vector
+from .contract import ARM_COMMAND_TOPICS, GROUPS, LIFT, STEER, WHEELS, stamp, trajectory, vector
+from .lift_motion import LiftLimits, LiftMotion
 
 CMD = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE)
 FEEDBACK = QoSProfile(depth=5, reliability=ReliabilityPolicy.BEST_EFFORT)
+DYNAMIC_TF = QoSProfile(
+    depth=5,
+    reliability=ReliabilityPolicy.RELIABLE,
+    durability=DurabilityPolicy.VOLATILE,
+)
 STATIC = QoSProfile(
     depth=1,
     reliability=ReliabilityPolicy.RELIABLE,
@@ -26,9 +32,12 @@ STATIC = QoSProfile(
 
 
 class Bridge:
-    def __init__(self, world, timeouts):
+    def __init__(self, world, timeouts, *, physics_dt=1 / 60, lift_limits=LiftLimits(), robot_local_tf=False):
         self.world = world
         self.timeouts = timeouts
+        self.physics_dt = physics_dt
+        self.lift_limits = lift_limits
+        self.lift_motion = None
         self.indices = {n: i for i, n in enumerate(world.names)}
         self.bounds = dict(zip(world.names, world.arm.get_dof_limits()[0], strict=True))
         self.speeds = dict(
@@ -46,7 +55,7 @@ class Bridge:
         self.node = rclpy.create_node("h012_unified_sim")
         self.clock = self.node.create_publisher(Clock, "/clock", FEEDBACK)
         self.joints = self.node.create_publisher(JointState, "/joint_states", FEEDBACK)
-        self.tf = self.node.create_publisher(TFMessage, "/tf", FEEDBACK)
+        self.tf = self.node.create_publisher(TFMessage, "/tf", DYNAMIC_TF if robot_local_tf else FEEDBACK)
         self.static = self.node.create_publisher(TFMessage, "/tf_static", STATIC)
         for group in ("chassis", "lift", "head"):
             self.node.create_subscription(
@@ -55,10 +64,10 @@ class Bridge:
                 lambda m, g=group: self.receive(g, m),
                 CMD,
             )
-        for group, leaf in (("arm", "joint_states"), ("gripper", "gripper")):
+        for group, topic in ARM_COMMAND_TOPICS.items():
             self.node.create_subscription(
                 JointState,
-                "/rm65_robot/sim/right_arm/control/" + leaf,
+                topic,
                 lambda m, g=group: self.receive(g, m),
                 CMD,
             )
@@ -83,14 +92,15 @@ class Bridge:
                     raise ValueError("指令时间戳不在本轮仿真时间内")
                 if group in ("chassis", "lift", "head"):
                     target, vel = trajectory(group, msg, self.bounds, self.speeds)
-                elif group == "arm":
+                elif group in ("arm", "left_arm"):
+                    label = "左臂" if group == "left_arm" else "右臂"
                     names = list(msg.name)
                     if (
                         not names
                         or len(set(names)) != len(names)
-                        or set(names) - set(RIGHT)
+                        or set(names) - set(GROUPS[group])
                     ):
-                        raise ValueError("右臂关节名非法")
+                        raise ValueError(f"{label}关节名非法")
                     target = dict(
                         zip(names, vector(list(msg.position), len(names)), strict=True)
                     )
@@ -98,7 +108,7 @@ class Bridge:
                         not self.bounds[n][0] <= v <= self.bounds[n][1]
                         for n, v in target.items()
                     ):
-                        raise ValueError("右臂目标越限")
+                        raise ValueError(f"{label}目标越限")
                     vel = {}
                 else:
                     (width,) = vector(list(msg.position), 1)
@@ -113,7 +123,7 @@ class Bridge:
                     )
                     target, vel = (
                         {
-                            "right_gripper_joint": max(
+                            GROUPS[group][0]: max(
                                 0.0, min(q, self.grip["q_max_rad"])
                             )
                         },
@@ -133,6 +143,7 @@ class Bridge:
         with self.lock:
             self.pending.clear()
             self.rolling = False
+            self.lift_motion = None
             self.last.clear()
             self.cutoff.clear()
             self.errors.clear()
@@ -140,8 +151,27 @@ class Bridge:
             self.epoch_ns = self.now_ns = ns
             self.accepting = enabled
 
-    def apply(self):
+    def _advance_lift(self, goal, advance):
         w = self.world
+        (name,) = LIFT
+        if goal is not None:
+            if self.lift_motion is None:
+                low, high = self.bounds[name]
+                measured = float(w.arm.get_dof_positions()[0, self.indices[name]])
+                position = max(float(low), min(measured, float(high)))
+                self.lift_motion = LiftMotion(position, goal, self.physics_dt, self.lift_limits)
+            else:
+                # 同目标更新仅延长看门狗。改目标也要保留当前速度和位置参考。
+                self.lift_motion.goal = goal
+        if advance and self.lift_motion is not None:
+            target = w.targets.dtype.type(self.lift_motion.step())
+            if target != w.targets[0, self.indices[name]]:
+                return target
+        return None
+
+    def apply(self, *, advance=True):
+        w = self.world
+        (lift_joint,) = LIFT
         with self.lock:
             pending, self.pending = self.pending, {}
             expired = [
@@ -153,16 +183,26 @@ class Bridge:
                 self.last.pop(group)
                 pending.pop(group, None)
                 self.cutoff[group] = self.now_ns
+            lift_active = "lift" in self.last
             error = " | ".join(self.errors.values())
         positions, velocities = {}, {}
         for p, v in pending.values():
             positions.update(p)
             velocities.update(v)
+        if lift_active:
+            target = self._advance_lift(positions.pop(lift_joint, None), advance)
+            if target is not None:
+                positions[lift_joint] = target
         if expired:
             q = w.arm.get_dof_positions()[0]
             for group in expired:
                 if group == "chassis":
                     velocities.update(dict.fromkeys(WHEELS, 0.0))
+                elif group == "lift":
+                    self.lift_motion = None
+                    low, high = self.bounds[lift_joint]
+                    measured = float(q[self.indices[lift_joint]])
+                    positions[lift_joint] = max(float(low), min(measured, float(high)))
                 else:
                     positions.update(
                         {n: float(q[self.indices[n]]) for n in GROUPS[group]}
@@ -181,14 +221,25 @@ class Bridge:
                 self.rolling = False
                 error = "底盘已停车，运输时双臂需要收回"
         if positions:
+            write_positions = self.rolling or any(n not in STEER for n in positions)
             for n, v in positions.items():
-                w.targets[0, self.indices[n]] = v
-            w.arm.set_dof_position_targets(w.targets, w.ids)
+                index, target = self.indices[n], w.targets.dtype.type(v)
+                if w.targets[0, index] != target:
+                    write_positions = True
+                    w.targets[0, index] = target
+            if write_positions:
+                w.arm.set_dof_position_targets(w.targets, w.ids)
         if velocities:
             speed = w.arm.get_dof_velocity_targets().copy()
+            changed = False
             for n, v in velocities.items():
-                speed[0, self.indices[n]] = v
-            w.arm.set_dof_velocity_targets(speed, w.ids)
+                index, target = self.indices[n], speed.dtype.type(v)
+                if speed[0, index] != target:
+                    changed = True
+                    speed[0, index] = target
+            # 心跳仍刷新墙钟看门狗。同值轮速无需再次唤醒驻车的整机。
+            if self.rolling or changed:
+                w.arm.set_dof_velocity_targets(speed, w.ids)
         return error
 
     def publish_clock(self, ns):

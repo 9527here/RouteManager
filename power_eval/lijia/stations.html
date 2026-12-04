@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>礼嘉评测工位 · RouteManager</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: #282823; background: linear-gradient(115deg,#f3efe8,#fbfaf7 64%,#f5f4ef); font: 16px/1.55 system-ui,"Noto Sans CJK SC",sans-serif; }
+    main { max-width: 64rem; margin: 0 auto; padding: 24px clamp(18px,5vw,58px) 56px; }
+    header { border-bottom: 1px solid #c9c5bb; padding-bottom: 14px; font-weight: 650; }
+    h1 { font-size: clamp(28px,4vw,42px); margin: 34px 0 4px; line-height: 1.25; }
+    .intro { margin: 6px 0 28px; color: #53534d; }
+    article { display: grid; grid-template-columns: minmax(240px,1fr) auto; gap: 8px 24px; padding: 20px 0; border-top: 1px solid #c9c5bb; }
+    h2 { margin: 0; font-size: 20px; font-weight: 650; }
+    p { margin: 4px 0; }
+    .connection { font-size: 14px; color: #53534d; }
+    nav { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    a { display: inline-flex; min-height: 44px; align-items: center; color: #743f2a; text-underline-offset: .2em; }
+    a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+    footer { border-top: 1px solid #c9c5bb; padding-top: 14px; }
+    @media(max-width: 650px) { article { grid-template-columns: 1fr; gap: 0; } }
+  </style>
+</head>
+<body><main>
+  <header>RouteManager</header>
+  <h1>礼嘉评测工位</h1>
+  <p class="intro">浏览器和 Agent 共用同一个 H012 回合。进入画面后可切换现场视口或__WRIST_LABEL__。</p>
+  <article><div>
+    <h2>H012 与 GGD-D3 12 月 1 日版</h2>
+    <p>按需观测。暂停画面即可结束网页取图。</p>
+    <p class="connection">HTTP 18804　ROS 域 181　DDS TCP 18805</p>
+  </div><nav aria-label="D3 工位链接">
+    <a href="/">进入工位</a><a href="http://10.10.10.9:18804/sim/AGENT.md">接入说明</a><a href="/agent.zip">下载客户端</a>
+  </nav></article>
+</main></body></html>

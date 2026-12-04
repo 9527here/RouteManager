@@ -19,7 +19,7 @@ from tf2_msgs.msg import TFMessage
 from power_eval.protocol import atomic_json
 
 from .contract import DEPTH, HEAD, LIFT, ROLES, STEER, WHEELS
-from .ros import FEEDBACK, STATIC
+from .ros import DYNAMIC_TF, FEEDBACK, STATIC
 
 
 def nanos(t):
@@ -38,6 +38,8 @@ def run(desc, out):
     received = defaultdict(dict)
     samples, static, dynamics, joint_stamps, clocks, clouds = {}, {}, {}, {}, [], {}
     qos_report = {}
+    tf_root = desc.get("tf_root", "map")
+    robot_local_tf = tf_root == "base_link"
 
     def subscribe(kind, name, callback, qos=FEEDBACK):
         node.create_subscription(kind, name, callback, qos)
@@ -141,7 +143,7 @@ def run(desc, out):
         if role in DEPTH:
             subscribe(Image, prefix + "depth", lambda m, r=role: image(r, "depth", m))
         subscribe(CameraInfo, prefix + "camera_info", lambda m, r=role: info(r, m))
-    subscribe(TFMessage, "/tf", lambda m: tf(m, dynamics))
+    subscribe(TFMessage, "/tf", lambda m: tf(m, dynamics), DYNAMIC_TF if robot_local_tf else FEEDBACK)
     subscribe(TFMessage, "/tf_static", lambda m: tf(m, static, True), STATIC)
     subscribe(Clock, "/clock", lambda m: clocks.append(nanos(m.clock)))
     subscribe(JointState, "/joint_states", joints)
@@ -175,6 +177,11 @@ def run(desc, out):
                     qos.reliability == ReliabilityPolicy.RELIABLE
                     and qos.durability == DurabilityPolicy.TRANSIENT_LOCAL
                 )
+            elif name == "/tf" and robot_local_tf:
+                assert (
+                    qos.reliability == ReliabilityPolicy.RELIABLE
+                    and qos.durability == DurabilityPolicy.VOLATILE
+                )
             else:
                 assert qos.reliability == ReliabilityPolicy.BEST_EFFORT
             # Fast DDS 的远端发现可能以 UNKNOWN 深度报告 history；发送端契约另读本地注册值。
@@ -198,9 +205,11 @@ def run(desc, out):
         for t in common:
             assert not static.keys() & dynamics[t].keys()
             edges = {**static, **dynamics[t]}
+            if robot_local_tf:
+                assert "base_link" not in edges
             for child in expected:
                 seen = set()
-                while child != "map":
+                while child != tf_root:
                     assert child not in seen
                     seen.add(child)
                     child = edges[child]

@@ -1,0 +1,20 @@
+[Unit]
+Description=RouteManager Asset Library for the local network
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=%h/RouteManager
+EnvironmentFile=-%h/RouteManager/.asset_library/lan.env
+ExecStart=%h/RouteManager/scripts/run_asset_library.sh --lan --port 18790
+# 整个网站及其子进程在独立 cgroup 中，渲染耗尽配额时优先结束子任务。
+MemoryHigh=2G
+MemoryMax=3G
+MemorySwapMax=0
+CPUQuota=100%
+OOMPolicy=continue
+Restart=on-failure
+RestartSec=6
+
+[Install]
+WantedBy=default.target

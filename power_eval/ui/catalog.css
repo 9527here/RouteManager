@@ -595,6 +595,7 @@ time {
   }
   .main-nav {
     gap: 12px;
+    flex-wrap: wrap;
   }
   .original {
     margin-left: 0;

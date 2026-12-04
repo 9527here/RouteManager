@@ -67,7 +67,7 @@ def manifest_for(args, specs, robot, background):
         raise ValueError("训练记录中的动作表示与所选策略接口不同")
     split = check_split(training, specs)
     source = hashlib.sha256()
-    for name in ("protocol","kinematics","arena_runtime","env","world","visuals","photos","policies","integrations","runner"):
+    for name in ("protocol","kinematics","arena_runtime","env","world","visuals","wrist_preview","photos","policies","integrations","runner"):
         source.update((ROOT/"power_eval"/f"{name}.py").read_bytes())
     policy_id = args.policy
     if args.policy == "http":
@@ -168,7 +168,9 @@ def one_episode(env, policy, spec, args, stopped, out):
         policy.reset(obs, spec["instruction"], policy_seed)
         if args.rgb and spec == args.first_spec:
             from PIL import Image
-            for key, data in obs["pixels"].items():
+            world = env.world
+            previews = {**obs["pixels"], "wrist": world.camera_rig.capture_wrist(world.arm, world.sim)}
+            for key, data in previews.items():
                 Image.fromarray(data).save(out / f"initial_{key}.png")
         # 每次取观测前记墙钟。第一次策略初始化/证据图片保存不计入稳态控制延迟。
         obs = env._obs()

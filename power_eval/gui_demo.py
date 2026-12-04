@@ -158,6 +158,7 @@ class GuiDemo:
         lan_address=None,
         ros_tcp_port=18775,
         asset_package=None,
+        rgbd_mode="individual",
     ):
         self.port, self.domain = port, domain
         self.url = f"http://127.0.0.1:{port}"
@@ -167,6 +168,7 @@ class GuiDemo:
         self.lan_address = lan_address
         self.ros_tcp_port = ros_tcp_port
         self.asset_package = asset_package
+        self.rgbd_mode = rgbd_mode
         self.root = Path(root or ROOT / "outputs/btn05_web_demo").resolve()
 
     @contextmanager
@@ -225,6 +227,7 @@ class GuiDemo:
                 str(ROOT / "scripts/run_unified_sim.sh"),
                 "--gui",
                 *([] if self.robot_cameras else ["--no-robot-cameras"]),
+                *(["--rgbd-mode", self.rgbd_mode] if self.rgbd_mode != "individual" else []),
                 "--domain",
                 str(self.domain),
                 "--port",

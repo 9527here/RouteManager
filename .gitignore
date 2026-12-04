@@ -74,6 +74,7 @@ font_atlas.png
 /assets/operation_panel.usda
 
 # 本机覆盖、凭据和导出数据不得上传。
+/.asset_library/
 config.local.json
 .env
 .env.*

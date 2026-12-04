@@ -73,7 +73,7 @@ function frameJob(key) {
   );
   return (
     candidates.find((job) =>
-      key === "button" ? job.background_mode === "fixed" : job.mode === "collect"
+      key === "button" ? job.background_mode === "fixed" : job.camera_views.includes("wrist")
     ) || candidates[0]
   );
 }
@@ -86,8 +86,6 @@ function showFrame(container, job, view, alt) {
   }
   const image = new Image();
   image.alt = alt;
-  image.width = 640;
-  image.height = 480;
   image.src = runUrl(job, "initial_" + view + ".png");
   image.addEventListener("error", () => {
     if (container.contains(image)) empty();

@@ -57,19 +57,30 @@ def build(layout, directory, source):
     options = {}
     map_bounds = MAP_BOUNDS
     starts = [p for _, p in GOALS.values()]
-    if scan:
+    navigation = scan or release.get("factory_navigation")
+    if navigation:
         if digest(source) != release["scene_sha256"]:
             raise ValueError("礼嘉实景入口与版本清单不一致")
         robot_source = (source.parent / release["robot"]).resolve(strict=True)
         if digest(robot_source) != release["robot_sha256"]:
             raise ValueError("H012 固定快照与实景版本不一致")
+        map_bounds = navigation["bounds_xy_m"]
+        starts = navigation["starts_xy_yaw_deg"]
+    if scan:
         base_image = (source.parent / scan["base_map"]).resolve(strict=True)
         if digest(base_image) != scan["base_map_sha256"]:
             raise ValueError("扫描底图与版本清单不符")
-        map_bounds = scan["bounds_xy_m"]
-        starts = scan["starts_xy_yaw_deg"]
         options = {"survey_image": base_image, "baked_roots": scan["baked_roots"]}
     paths, descriptions = {}, {}
+    interaction = release.get("interaction_device")
+    if interaction:
+        spec = source.parent / interaction["catalog"]
+        if digest(spec) != interaction["catalog_sha256"]:
+            raise ValueError("D3 操作清单与场景版本不一致")
+        catalog = json.loads(spec.read_text())
+        if (catalog["sha256"] != interaction["sha256"] or catalog["id"] != interaction["id"]
+                or (interaction["id"], D3_TYPE) not in {(d["id"], d["type"]) for d in layout["devices"]}):
+            raise ValueError("布局中缺少本工位指定的 D3 操作柜")
     stage.DefinePrim("/World/Devices", "Xform")
     for i, device in enumerate(layout["devices"]):
         path = f"/World/Devices/Cabinet_{i}"
@@ -88,6 +99,19 @@ def build(layout, directory, source):
         transform.AddOrientOp(UsdGeom.XformOp.PrecisionDouble).Set(
             Gf.Quatd(orientation[3], *orientation[:3])
         )
+        if interaction and key == interaction["id"]:
+            layers = {Path(s.layer.realPath) for s in transform.GetPrim().GetPrimStack()
+                      if s.layer.realPath and s.path.pathString == "/D3"}
+            if len(layers) != 1 or digest(layers.pop()) != interaction["sha256"]:
+                raise ValueError("场景实际引用的 D3 与指定的柜体不同")
+            # 源模型的固定关节锚在世界原点。布置到厂房后，把世界侧锚点移到柜体基座。
+            mount = UsdPhysics.FixedJoint.Get(stage, path + "/Joints/Fixed_CabinetBase")
+            body = stage.GetPrimAtPath(mount.GetBody1Rel().GetTargets()[0])
+            frame = Gf.Matrix4d(1).SetRotate(Gf.Rotation(Gf.Quatd(mount.GetLocalRot1Attr().Get())))
+            frame.SetTranslateOnly(Gf.Vec3d(mount.GetLocalPos1Attr().Get()))
+            anchor = frame * UsdGeom.XformCache().GetLocalToWorldTransform(body)
+            mount.GetLocalPos0Attr().Set(Gf.Vec3f(anchor.ExtractTranslation()))
+            mount.GetLocalRot0Attr().Set(Gf.Quatf(anchor.ExtractRotationQuat()))
         # 评测服务在物理子步内统一读行程并驱动外观。
         if device["type"] == CABINET_TYPE:
             stage.OverridePrim(path + "/EvaluationSignal/OnPhysicalPress").SetActive(
@@ -115,6 +139,7 @@ def build(layout, directory, source):
             "source": str(source),
             "source_sha256": digest(source),
             "cabinet_geometry": descriptions,
+            **({"interaction_device": catalog} if interaction else {}),
             "starts_xy_yaw_deg": starts,
             **({"survey_navigation": scan} if scan else {}),
         },

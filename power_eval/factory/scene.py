@@ -18,7 +18,8 @@ from .process_bay import GALLERY_VIEWS, build_process_bay, measure_process_bay
 
 OUTPUT = ROOT / "outputs/factory_nav_power"
 CABINET = ROOT / "third_party/vla_assets/L2_仿真运行/场景/H012_工厂交互场景_20261118/assets/动力柜.usda"
-ROBOT = ROOT / "third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/当前版本/humanoid_robot.usd"
+# 此工位的已验按压轨迹用 R4 的负升降值，重建旧场景时固定其对应模型。
+ROBOT = ROOT / "third_party/vla_assets/L2_仿真运行/机器人/H012_RM65/H012_Full_Right_Gemini305g_20261125_R4/humanoid_robot.usd"
 PARTS = ROOT / "outputs/view_randomization/nvidia_factories/assets/manifest.json"
 PANEL_REV = "99bb6c7c1247ff3a1f63e484996336e9e35b9cf8"
 PANEL = (

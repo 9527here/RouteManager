@@ -14,13 +14,17 @@ from .frame_feed import FrameFeed
 
 
 class Api:
-    def __init__(self, host, port, viewer=None, *, lan_address=None, downloads=None):
+    def __init__(self, host, port, viewer=None, *, lan_address=None, downloads=None, wrist_view=False, observer_url=None):
+        if wrist_view and viewer is None:
+            raise ValueError("右腕旁观需要启用视口会话")
         self.lock = threading.Lock()
         self.requests = queue.Queue()
         self.feed = FrameFeed() if viewer is not None else None
+        self.wrist_feed = FrameFeed() if wrist_view else None
         self.ready = False
         self.status = {"safety": "UNKNOWN", "error": "仿真正在启动"}
         self.snapshot = None
+        self.camera_state = None
         self.downloads = downloads or {}
         api = self
 
@@ -39,6 +43,12 @@ class Api:
 
             def do_GET(self):
                 url = urlsplit(self.path)
+                if url.path == "/" and observer_url:
+                    self.send_response(302)
+                    self.send_header("Location", observer_url)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 if url.path in api.downloads:
                     file, mime = api.downloads[url.path]
                     try:
@@ -61,18 +71,30 @@ class Api:
                 )
                 if url.path == "/viewer/session" and viewer_enabled:
                     return self.reply(200, viewer)
-                if url.path == "/viewer/state" and viewer_enabled:
-                    return self.reply(200, api.feed.state())
-                if url.path == "/viewer/stream.mjpg" and viewer_enabled:
-                    if parse_qs(url.query).get("session") != [viewer["id"]]:
-                        return self.reply(409, {"error": "窗口已更换"})
-                    return api.feed.serve(self)
+                if viewer_enabled:
+                    feed = {
+                        "/viewer/state": api.feed,
+                        "/viewer/stream.mjpg": api.feed,
+                        "/viewer/wrist-state": api.wrist_feed,
+                        "/viewer/wrist.mjpg": api.wrist_feed,
+                    }.get(url.path)
+                    if feed is not None:
+                        if not url.path.endswith(".mjpg"):
+                            return self.reply(200, feed.state())
+                        if parse_qs(url.query).get("session") != [viewer["id"]]:
+                            return self.reply(409, {"error": "窗口已更换"})
+                        return feed.serve(self)
                 with api.lock:
                     ready, status, snap = api.ready, api.status.copy(), api.snapshot
+                    cameras = api.camera_state
                 if not ready:
                     return self.reply(503, {"error": status["error"] or "仿真未就绪"})
                 if url.path == "/sim/status":
                     return self.reply(200, status)
+                if url.path == "/sim/camera_state":
+                    if snap is None or cameras is None:
+                        return self.reply(503, {"error": status["error"] or "等待相机采样"})
+                    return self.reply(200, cameras)
                 if url.path != "/sim/ground_truth":
                     return self.reply(404, {"error": "未知接口"})
                 if snap is None:
@@ -118,6 +140,10 @@ class Api:
         for listener in self.listeners:
             threading.Thread(target=listener.serve_forever, daemon=True).start()
 
+    def update_camera_state(self, state):
+        with self.lock:
+            self.camera_state = state
+
     def publish(self, snapshot, safety, error):
         with self.lock:
             self.snapshot = snapshot
@@ -138,6 +164,8 @@ class Api:
     def close(self):
         if self.feed is not None:
             self.feed.close()
+        if self.wrist_feed is not None:
+            self.wrist_feed.close()
         self.unavailable("实例已停止")
         while not self.requests.empty():
             future, _ = self.requests.get_nowait()

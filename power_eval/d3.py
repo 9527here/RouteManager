@@ -189,7 +189,7 @@ def run_ready(args):
                             [p for folder in ("textures","mdl","optics") for p in (package/folder).rglob("*")])
     robot_files = asset_files(robot.parent,[robot,*((robot.parent/"components").rglob("*"))])
     code = Path(__file__).parent
-    code_files = [*code.glob("d3*.py"),code/"kinematics.py",code/"policies.py"]
+    code_files = [*code.glob("d3*.py"),code/"kinematics.py",code/"policies.py",code/"wrist_preview.py"]
     code_files.extend((ROOT/"scripts").glob("human_episode_*.py"))
     identity = args.model_id if args.policy=="http" else args.policy
     if args.policy=="lerobot":

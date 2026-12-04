@@ -51,7 +51,7 @@ class SurveyDepth:
             wp.empty(len(uv), dtype=wp.float32, device=self.device),
         )
 
-    def merge(self, role, world_from_optical, native):
+    def query_device(self, role, world_from_optical):
         rays, out = self.rays[role]
         q = Rotation.from_matrix(world_from_optical[:3, :3]).as_quat()
         wp.launch(
@@ -60,6 +60,9 @@ class SurveyDepth:
             inputs=[self.surface.id, wp.vec3(*world_from_optical[:3, 3]), wp.quat(*q), rays, out],
             device=self.device,
         )
-        static = out.numpy().reshape(native.shape)
+        return out
+
+    def merge(self, role, world_from_optical, native):
+        static = self.query_device(role, world_from_optical).numpy().reshape(native.shape)
         static = np.where(static > 0.0, static, np.nan)
         return np.fmin(native, static).astype("<f4", copy=False)

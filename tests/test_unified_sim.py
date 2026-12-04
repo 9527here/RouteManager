@@ -120,11 +120,16 @@ class UnifiedContractTest(unittest.TestCase):
             self.assertEqual(call("/sim/status")[0], 503)
             api.publish({"objects": [], "events": []}, "NORMAL", "")
             self.assertEqual(call("/sim/ground_truth")[0], 200)
+            self.assertEqual(call("/sim/camera_state")[0], 503)
+            cameras = {"policy": "on-demand", "active_roles": [], "render_steps": 0}
+            api.update_camera_state(cameras)
+            self.assertEqual(call("/sim/camera_state"), (200, cameras))
             api.fault("测试故障")
             self.assertEqual(
                 call("/sim/status"), (200, {"safety": "LOCKED", "error": "测试故障"})
             )
             self.assertEqual(call("/sim/ground_truth"), (500, {"error": "测试故障"}))
+            self.assertEqual(call("/sim/camera_state")[0], 503)
         finally:
             api.close()
 

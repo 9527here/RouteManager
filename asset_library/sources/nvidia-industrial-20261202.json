@@ -1,0 +1,182 @@
+[
+  {
+    "asset": "warehouse_fireAlarm_wallSwitch_a01",
+    "name": "消防报警手动开关",
+    "category": "按钮与开关",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/21b045a878e13d4ca922f0f8ebc2ff1e84bb06d4/warehouse_fireAlarm_wallSwitch_a01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "equipment_powerOutlet_autoswitch_a01",
+    "name": "带翘板开关的电源插座",
+    "category": "按钮与开关",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/equipment_powerOutlet_autoswitch_a01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "safety_mobileShutoff_a01",
+    "name": "移动式安全关断装置 A",
+    "category": "按钮与开关",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/safety_mobileShutoff_a01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "safety_mobileShutoff_a02",
+    "name": "移动式安全关断装置 B",
+    "category": "按钮与开关",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/safety_mobileShutoff_a02/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "fixture_cabinet_single_a01",
+    "name": "单门带抽屉设备柜",
+    "category": "电柜与设备",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/21b045a878e13d4ca922f0f8ebc2ff1e84bb06d4/fixture_cabinet_single_a01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "cabinet_file_a01",
+    "name": "档案抽屉柜",
+    "category": "电柜与设备",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/cabinet_file_a01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "testingTool_oscilloscope_a01",
+    "name": "台式示波器 A 型",
+    "category": "电柜与设备",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/testingTool_oscilloscope_a01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "testingTool_oscilloscope_b01",
+    "name": "台式示波器 B 型",
+    "category": "电柜与设备",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/testingTool_oscilloscope_b01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "testingTool_multimeter_digital_b01",
+    "name": "数字万用表",
+    "category": "工具与用品",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/testingTool_multimeter_digital_b01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "testingTool_multimeter_clamp_b01",
+    "name": "钳形万用表",
+    "category": "工具与用品",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/testingTool_multimeter_clamp_b01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "serviceTool_gauge_pressureDigitalRemote_a01",
+    "name": "分体式数字压力表",
+    "category": "工具与用品",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/serviceTool_gauge_pressureDigitalRemote_a01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "serviceTool_tester_pressureDualGauge_a01",
+    "name": "双表头压力测试仪",
+    "category": "工具与用品",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/serviceTool_tester_pressureDualGauge_a01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "handTool_torque_wrench_a01",
+    "name": "扭矩扳手",
+    "category": "工具与用品",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/handTool_torque_wrench_a01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "handTool_screwdriver_phillips_ph2_a01",
+    "name": "十字螺丝刀 PH2",
+    "category": "工具与用品",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/handTool_screwdriver_phillips_ph2_a01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "storage_toolbox_foldout_hardCase_a01",
+    "name": "折叠式硬壳工具箱",
+    "category": "工具与用品",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/storage_toolbox_foldout_hardCase_a01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "storage_toolbox_carry_hardCase_b01",
+    "name": "便携硬壳工具箱",
+    "category": "工具与用品",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/storage_toolbox_carry_hardCase_b01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "palletJack_heavyDuty_a01",
+    "name": "重载手动托盘搬运车",
+    "category": "工厂与场景",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/palletJack_heavyDuty_a01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "palletJack_scale_a01",
+    "name": "带秤托盘搬运车",
+    "category": "工厂与场景",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/palletJack_scale_a01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "equipment_liftTable_scissorMobile_a01",
+    "name": "移动剪叉升降台",
+    "category": "工厂与场景",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/equipment_liftTable_scissorMobile_a01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "conveyor_belt_a05",
+    "name": "工业输送机 A05",
+    "category": "工厂与场景",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/conveyor_belt_a05/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "conveyor_belt_a08",
+    "name": "工业输送机 A08",
+    "category": "工厂与场景",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/conveyor_belt_a08/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "conveyor_belt_a35",
+    "name": "工业输送机 A35",
+    "category": "工厂与场景",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/conveyor_belt_a35/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "furniture_workbench_modular_a01",
+    "name": "模块化工作台 A",
+    "category": "家具与设施",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/furniture_workbench_modular_a01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "furniture_workbench_standard_d01",
+    "name": "标准工业工作台",
+    "category": "家具与设施",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/furniture_workbench_standard_d01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "ladder_step_aluminium_double_a01",
+    "name": "双面铝合金人字梯",
+    "category": "家具与设施",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/ladder_step_aluminium_double_a01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "barrier_gate_safetyDock_a02",
+    "name": "装卸区安全护栏门",
+    "category": "工厂与场景",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/barrier_gate_safetyDock_a02/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "construction_fireSafetyPoint_trolley_a01",
+    "name": "移动消防器材车",
+    "category": "工厂与场景",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/construction_fireSafetyPoint_trolley_a01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "safety_eyewashStation_stand_selfContained_a01",
+    "name": "立式洗眼装置",
+    "category": "工厂与场景",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/safety_eyewashStation_stand_selfContained_a01/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "crate_black_a02",
+    "name": "黑色物流周转箱",
+    "category": "容器与包装",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/crate_black_a02/com.nvidia.simready.packaging.json"
+  },
+  {
+    "asset": "pallet_a01",
+    "name": "工业托盘 A01",
+    "category": "容器与包装",
+    "package_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/pallet_a01/com.nvidia.simready.packaging.json"
+  }
+]

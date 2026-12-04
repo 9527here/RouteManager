@@ -28,6 +28,11 @@ def main():
         args.lan_address = IPv4Address(address_file.read_text().strip())
     if args.web_port == args.sim_port or not 0 <= args.domain <= 232:
         parser.error("请设置不同的 HTTP 端口和有效的 ROS 域")
+    # 与局域网地址一样，所选相机实现随部署目录保留，重启同一容器即可生效。
+    mode_file = args.data.parent / "service/3dgs-camera-rendering"
+    mode = mode_file.read_text().strip() if mode_file.is_file() else "individual"
+    if mode not in ("individual", "tiled-rgbd", "grouped-readback"):
+        parser.error("3dgs-camera-rendering 应为 individual、tiled-rgbd 或 grouped-readback")
     demo = GuiDemo(
         args.data / "gui",
         scene=ROOT / "scene/lijia_h012.usda",
@@ -36,6 +41,7 @@ def main():
         port=args.sim_port,
         media_prefix="/lijia-demo-assets/",
         robot_cameras=True,
+        rgbd_mode=mode,
         lan_address=args.lan_address,
         ros_tcp_port=args.ros_tcp_port,
         asset_package=args.data / "files/礼嘉3DGS_H012双柜评测场景.zip",

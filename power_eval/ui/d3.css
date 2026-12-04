@@ -36,7 +36,7 @@
 .main-frame p { color: var(--muted); padding: 1rem; font-size: .88rem; text-align: center; }
 .view-rail { display: flex; flex-direction: column; gap: 14px; padding: 12px 9px; }
 .view-rail button { background: transparent; border: 0; color: var(--muted); padding: 3px; font-size: .78rem; text-align: left; }
-.view-rail img { display: block; width: 100%; height: auto; aspect-ratio: 4/3; border: 2px solid transparent; }
+.view-rail img { display: block; width: 100%; height: auto; aspect-ratio: 4/3; object-fit: contain; border: 2px solid transparent; }
 .view-rail button[aria-pressed=true] img { border-color: var(--accent); outline: 1px solid white; outline-offset: -3px; }
 .view-rail button[aria-pressed=true] { color: var(--ink); font-weight: 600; }
 .view-rail button:hover:not(:disabled) span { text-decoration: underline; }

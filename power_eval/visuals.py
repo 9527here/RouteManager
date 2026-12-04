@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from .protocol import digest
+from .wrist_preview import WristPreview, camera_pose
 
 
 def front_matrix(center):
@@ -102,18 +103,20 @@ class CameraRig:
                                                         tile_resolution=(640,480),name="PowerEvalRGB")
         self.annotator = rep.AnnotatorRegistry.get_annotator("rgb")
         self.annotator.attach([self.product])
+        self.preview = WristPreview(stage, wrist)
+
+    def wrist_pose(self, arm):
+        index = list(arm.shared_metatype.link_names).index(self.link)
+        return camera_pose(arm.get_link_transforms()[0, index], self.mount)
+
+    def capture_wrist(self, arm, sim):
+        return self.preview.capture(self.wrist_pose(arm), self.product, self.annotator, sim)
 
     def capture(self, arm):
         import omni.physx
         import omni.replicator.core as rep
         from pxr import Gf
-        from scipy.spatial.transform import Rotation
-        index = list(arm.shared_metatype.link_names).index(self.link)
-        pose = np.asarray(arm.get_link_transforms())[0,index]
-        matrix = np.eye(4)
-        matrix[:3,:3] = Rotation.from_quat(pose[3:]).as_matrix()
-        matrix[:3,3] = pose[:3]
-        self.pose_op.Set(Gf.Matrix4d((matrix @ self.mount).T.tolist()))
+        self.pose_op.Set(Gf.Matrix4d(self.wrist_pose(arm).T.tolist()))
         omni.physx.get_physx_interface().update_transformations(False, True, True, False)
         for _ in range(48):
             rep.orchestrator.step(delta_time=0., pause_timeline=False)

@@ -1,6 +1,7 @@
 """从整机原有胸部和右腕光学模型取图，使用相应刚体的当步 PhysX 位姿。"""
 import numpy as np
-from scipy.spatial.transform import Rotation
+
+from .wrist_preview import WristPreview, camera_pose
 
 
 class RobotCameras:
@@ -46,10 +47,17 @@ class RobotCameras:
                 camera_frame=str(src.GetPath()),parent_frame=str(link.GetPath()),
                 parent_T_camera=mount.tolist(),axes="USD camera, optical direction -Z, up +Y",
                 source="H012 USD camera mount and lens")
+            if role == "wrist":
+                self.preview = WristPreview(stage, camera)
         rep.orchestrator.set_capture_on_play(False)
         self.product = rep.create.render_product_tiled(cameras=paths,tile_resolution=(640,480),name="D3RobotRGB")
         self.annotator = rep.AnnotatorRegistry.get_annotator("rgb")
         self.annotator.attach([self.product])
+
+    def capture_wrist(self, w):
+        link, mount, _ = self.views["wrist"]
+        pose = w.arm.get_link_transforms()[0, w.links[link]]
+        return self.preview.capture(camera_pose(pose, mount), self.product, self.annotator, w.sim)
 
     def capture(self,w):
         import omni.physx
@@ -58,11 +66,7 @@ class RobotCameras:
 
         positions = w.arm.get_link_transforms()[0]
         for name,mount,op in self.views.values():
-            pose = positions[w.links[name]]
-            m = np.eye(4)
-            m[:3,:3] = Rotation.from_quat(pose[3:]).as_matrix()
-            m[:3,3] = pose[:3]
-            op.Set(Gf.Matrix4d((m@mount).T.tolist()))
+            op.Set(Gf.Matrix4d(camera_pose(positions[w.links[name]], mount).T.tolist()))
         step = w.sim.get_simulation_time()
         omni.physx.get_physx_interface().update_transformations(False,True,True,False)
         last_shape, deviations = None, {}

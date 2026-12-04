@@ -392,8 +392,9 @@ def _install_gui_menu(executor,output):
         from scripts.humanoid_valve_lab_ui import open_window
         open_window(executor)
     def evaluation():
-        subprocess.Popen([str(REPO/'scripts/run_power_eval.sh'),'serve','--open'],
-                         cwd=str(REPO),start_new_session=True)
+        import webbrowser
+
+        webbrowser.open('http://10.10.10.9:18804/')
     items=[MenuItemDescription(name='操作与采集工作站',onclick_fn=workcell),
            MenuItemDescription(name='机构操作面板',onclick_fn=asset_panel),
            MenuItemDescription(name='VR示教与录制',onclick_fn=vr),

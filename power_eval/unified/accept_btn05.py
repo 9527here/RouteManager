@@ -23,7 +23,7 @@ from power_eval.protocol import atomic_json
 
 from .contract import MAX_SEED, RIGHT
 from .frames import matrix
-from .press_motion import press_curve
+from .press_motion import PressPathToleranceError, press_curve
 from .ros import CMD, FEEDBACK, STATIC
 
 
@@ -169,6 +169,26 @@ class Client:
             obj["state"] for obj in snapshot["objects"] if obj["id"] == self.button
         )
 
+    def wait_for_release(self, cycle, expected_light):
+        # 指尖已撤开后停止发送新目标，按按钮自身弹簧的实测回弹记松手。
+        label = f"cycle{cycle}_release_check"
+        start = ns(self.frame()[0])
+        next_check = start
+        stall_deadline = time.monotonic() + 100.0
+        while time.monotonic() < stall_deadline:
+            self.check_stop()
+            current = ns(self.frame()[0])
+            if current >= next_check:
+                snapshot = self.truth(label)
+                if self.state(snapshot) != {"pressed": True, "lit": expected_light}:
+                    return snapshot
+                if current - start >= 8_000_000_000:
+                    raise TimeoutError(f"第 {cycle} 次撤回后按钮仍未物理复位")
+                next_check = current + 200_000_000
+                stall_deadline = time.monotonic() + 100.0
+            time.sleep(0.05)
+        raise TimeoutError("等待按钮回弹时仿真反馈已停滞")
+
     def send(self, t, q, lift, opening):
         point = JointTrajectoryPoint(positions=[float(lift)])
         msg = JointTrajectory(joint_names=["lift_joint"], points=[point])
@@ -198,10 +218,16 @@ class Client:
         start_grip = model["c_m"] + model["radius_m"] * np.sin(
             feedback["right_gripper_joint"] - model["phase_rad"]
         )
-        deadline = time.monotonic() + max(100.0, seconds * 50.0)
+        # 轨迹按仿真时钟执行。七路观测的现实耗时可以超过轨迹时长的 50 倍；
+        # 看门狗检查同步关节/TF 反馈是否停滞，避免在正常推进时半途取消动作。
+        last_feedback_ns = ns(tstart)
+        deadline = time.monotonic() + 100.0
         while time.monotonic() < deadline:
             self.check_stop()
             t, q_measured, poses = self.frame()
+            if ns(t) > last_feedback_ns:
+                last_feedback_ns = ns(t)
+                deadline = time.monotonic() + 100.0
             u = np.clip((ns(t) - ns(tstart)) * 1e-9 / seconds, 0.0, 1.0)
             blend = u * u * u * (10.0 + u * (-15.0 + 6.0 * u))
             q = begin + (target - begin) * blend if path is None else path(blend)
@@ -247,6 +273,43 @@ class Client:
             wrist[:3, :3],
         )
         return chain, q
+
+    def continuous_feed(self, cycle, chain, q, axis, orientation, limits):
+        try:
+            return press_curve(chain, q, self.face, axis, orientation, limits)
+        except PressPathToleranceError as exc:
+            # 接近途中底盘可能轻微转动。先在柜外按同帧 TF 对正，再用原容差复查进给。
+            reason = str(exc)
+        tip, wrist = chain.forward(q)
+        gap = float((tip - self.face) @ axis)
+        if gap < 0.05 or self.state(self.truth(f"alignment_{cycle}_before"))["pressed"]:
+            raise RuntimeError("预按压位未留出对正净空") from None
+        target = chain.inverse(self.face + max(gap, 0.075) * axis, orientation, q)
+        delta = target - q
+        if np.max(np.abs(delta)) > 0.3:
+            raise RuntimeError("柜前对正需要切换 IK 分支")
+        for u in np.linspace(0, 1, 65):
+            predicted, _ = chain.forward(q + u * delta)
+            if (predicted - self.face) @ axis < gap - 0.0015:
+                raise RuntimeError("柜前对正将侵入当前指尖净空")
+        seconds = max(
+            0.45, 1.875 * np.max(np.abs(delta) / np.minimum(limits, 1.25)),
+            np.sqrt(5.78 * np.abs(delta).max() / 2.5),
+        )
+        self.progress(f"第 {cycle} 次进给前在柜外对正")
+        self.latest_q = q.copy()
+        self.move(target, seconds)
+        self.move(target, 0.15)
+        chain, q = self.bind()
+        tip_after, wrist_after = chain.forward(q)
+        atomic_json(self.out / f"alignment_{cycle}.json", {
+            "reason": reason, "command_sim_s": float(seconds + 0.15),
+            "gap_before_m": gap, "gap_after_m": float((tip_after - self.face) @ axis),
+            "angle_before_deg": float(np.degrees(Rotation.from_matrix(wrist @ orientation.T).magnitude())),
+            "angle_after_deg": float(np.degrees(Rotation.from_matrix(wrist_after @ orientation.T).magnitude())),
+        })
+        self.progress("第一次按压" if cycle == 1 else "第二次按压")
+        return press_curve(chain, q, self.face, axis, orientation, limits)
 
     def run(self, seed, at_cabinet):
         self.progress("正在连接 ROS 话题")
@@ -362,9 +425,7 @@ class Client:
             self.progress("第一次按压" if i == 1 else "第二次按压")
             chain, q = self.bind()
             if self.continuous:
-                path, duration = press_curve(
-                    chain, q, self.face, axis, orientation, limits
-                )
+                path, duration = self.continuous_feed(i, chain, q, axis, orientation, limits)
                 target = path(1.0)
                 self.move(target, duration, path=path)
                 self.move(target, 0.18)
@@ -389,9 +450,10 @@ class Client:
             self.progress("第一次松手并撤回" if i == 1 else "第二次松手并撤回")
             self.move(retreat, 0.85)
             self.move(retreat, 0.5)
-            released = self.truth(f"after_{i}")
+            released = self.wait_for_release(i, expected)
             assert self.state(released) == {"lit": expected, "pressed": False}
             assert [e["action"] for e in released["events"]] == ["press", "release"] * i
+            atomic_json(self.out / f"after_{i}.json", released)
         events = released["events"]
         assert [e["seq"] for e in events] == [1, 2, 3, 4]
         assert [e["state_after"]["lit"] for e in events] == [True, True, False, False]

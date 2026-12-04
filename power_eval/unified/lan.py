@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 from ipaddress import IPv4Address
 from pathlib import Path
 
-from .contract import DEPTH, ROLES
+from .contract import ARM_COMMAND_TOPICS, DEPTH, ROLES
 
 NS = "http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles"
 ET.register_namespace("", NS)
@@ -55,10 +55,7 @@ def topic_types(cameras_enabled):
         f"/robot/sim/{group}/command": "trajectory_msgs/msg/JointTrajectory"
         for group in ("chassis", "lift", "head")
     }
-    subscriptions.update({
-        "/rm65_robot/sim/right_arm/control/" + name: "sensor_msgs/msg/JointState"
-        for name in ("joint_states", "gripper")
-    })
+    subscriptions.update(dict.fromkeys(ARM_COMMAND_TOPICS.values(), "sensor_msgs/msg/JointState"))
     publications = {
         "/joint_states": "sensor_msgs/msg/JointState",
         "/clock": "rosgraph_msgs/msg/Clock",
@@ -88,6 +85,11 @@ def delivery_files(instance, layout, scene, archive):
     }
     if (scene.parent / "devices.json").is_file():
         files["/sim/devices.json"] = (scene.parent / "devices.json", json_type)
+    if (scene.parent / "d3_operators.json").is_file():
+        files["/sim/d3_operators.json"] = (scene.parent / "d3_operators.json", json_type)
+    for path, mime in (("agent.zip", "application/zip"), ("AGENT.md", "text/plain; charset=utf-8")):
+        if (scene.parent / path).is_file():
+            files["/sim/" + path] = (scene.parent / path, mime)
     if archive:
         files["/sim/assets.zip"] = (archive.resolve(strict=True), "application/zip")
     return files
@@ -97,12 +99,15 @@ def public_manifest(description, address, tcp_port, files, scene):
     public = dict(description)
     public.pop("viewer", None)
     public["http"] = {**description["http"], "host": str(address)}
-    public["http_routes"] = ["GET /sim/status", "POST /sim/reset", "GET /sim/ground_truth"]
+    public["http_routes"] = ["GET /sim/status", "POST /sim/reset", "GET /sim/ground_truth",
+                             "GET /sim/camera_state"]
     public["ros2"] = {
         "distribution": "humble", "rmw": "rmw_fastrtps_cpp", "transport": "TCPv4",
         "address": str(address), "port": tcp_port, "client_profile": "/sim/ros2.xml",
     }
     public["topics"] = topic_types(description["camera_streams"] != "off")
+    if target := description.get("interaction_device"):
+        public["topics"]["sim_publishes"][target["joint_topic"]] = "sensor_msgs/msg/JointState"
     public["downloads"] = list(files)
     root = scene.resolve().parent.parent
 
